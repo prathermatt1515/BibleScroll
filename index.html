@@ -774,6 +774,100 @@
 
   #screenshot-canvas-holder { position: fixed; top: -9999px; left: -9999px; }
 
+  /* ---------- The Bible Recap plan ---------- */
+  #plan-pill {
+    position: absolute; top: 60px; right: 16px; z-index: 20; display: none;
+    background: var(--bg-pill); color: var(--text-secondary); border: 0.5px solid var(--border-strong);
+    border-radius: 999px; padding: 7px 13px; font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  #plan-pill.show { display: block; }
+  #plan-pill.on { color: var(--accent); border-color: var(--accent-dim); }
+  #plan-pill.done::after { content: ' \2713'; }
+  /* The page after the day's last verse. It shares the feed's snap height but
+     not its class: everything that walks .verse-page expects a verse there. */
+  .plan-end {
+    height: 100%; scroll-snap-align: start; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 0 34px;
+  }
+  .plan-end h2 { font-family: Georgia, serif; font-weight: 400; font-size: 26px; line-height: 1.3; margin: 0 0 6px; color: var(--text-primary); }
+  .plan-end p { font-size: 15px; line-height: 1.55; color: var(--text-secondary); margin: 0 0 20px; max-width: 34ch; }
+  .plan-end .plan-kick { margin: 0 0 10px; }
+  .plan-end .plan-btn { max-width: 300px; margin-top: 10px; }
+  #app.plan-at-end #icon-rail, #app.plan-at-end #scrollbar-track, #app.plan-at-end #scrollbar-thumb,
+  #app.plan-at-end #scrollbar-label, #app.plan-at-end .scrollbar-bound { visibility: hidden; }
+
+  .plan-kick { font-size: 12px; color: var(--accent); margin: 0 0 6px; }
+  .plan-reading { font-family: Georgia, serif; font-size: 22px; line-height: 1.3; color: var(--text-primary); margin: 0; }
+  .plan-sub { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin: 5px 0 0; }
+  .plan-today .plan-bar { height: 4px; margin: 14px 0 6px; }
+  .plan-today .plan-fill { background: var(--accent); }
+  .plan-count { font-size: 12px; color: var(--text-secondary); margin: 0 0 12px; }
+  .plan-btn {
+    display: block; width: 100%; min-height: 44px; border-radius: 10px; padding: 11px 12px; font-size: 14px;
+    font-family: inherit; cursor: pointer; background: var(--bg-pill); color: var(--text-primary);
+    border: 0.5px solid var(--border-strong);
+  }
+  .plan-btn.main { background: var(--accent-dim); color: #fff; border-color: transparent; }
+  .plan-btn.is-done { color: var(--accent); border-color: var(--accent-dim); }
+  .plan-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .plan-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .plan-links button { background: none; border: none; padding: 10px 0 4px; color: var(--accent); font-size: 13px; font-family: inherit; cursor: pointer; }
+  .plan-card-h { font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 0 0 8px; }
+  .plan-ch {
+    display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 44px;
+    background: none; border: none; border-bottom: 0.5px solid var(--border); padding: 10px 2px;
+    font-size: 15px; font-family: inherit; color: var(--text-primary); text-align: left; cursor: pointer;
+  }
+  .plan-ch:last-child { border-bottom: none; }
+  .plan-ch span:last-child { color: var(--accent); font-size: 13px; flex-shrink: 0; margin-left: 10px; }
+  /* 16px or iOS zooms the page when the box takes focus. */
+  .plan-ta, .plan-in {
+    width: 100%; background: var(--bg-pill); border: 0.5px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; font-size: 16px; line-height: 1.5; color: var(--text-primary); font-family: inherit;
+  }
+  .plan-ta { min-height: 96px; resize: vertical; display: block; }
+  .plan-ta.short { min-height: 64px; }
+  .plan-in { margin-top: 8px; }
+  .plan-ta:focus, .plan-in:focus { outline: 1px solid var(--accent-dim); }
+  .plan-text { font-size: 15px; line-height: 1.6; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .plan-ref {
+    background: none; border: none; padding: 0; margin: 0; font: inherit; color: var(--accent); cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; text-align: left;
+  }
+  .plan-q { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-bottom: 0.5px solid var(--border); }
+  .plan-q .plan-text { flex: 1; min-width: 0; }
+  .plan-q.answered .plan-text { color: var(--text-tertiary); }
+  .plan-q-meta { display: block; font-size: 13px; margin-top: 3px; }
+  .plan-check {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; cursor: pointer; padding: 0;
+    background: none; border: 1.5px solid var(--border-strong); color: #fff; font-size: 14px; line-height: 1;
+  }
+  .plan-check.on { background: var(--accent-dim); border-color: var(--accent-dim); }
+  .plan-x { background: none; border: none; color: var(--text-tertiary); font-size: 18px; width: 30px; height: 30px; padding: 0; cursor: pointer; flex-shrink: 0; }
+  .plan-seg { display: flex; gap: 4px; background: var(--bg-pill); border-radius: 10px; padding: 3px; margin: 0 0 14px; }
+  .plan-seg button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: none; color: var(--text-secondary); font-size: 13px; font-family: inherit; cursor: pointer; padding: 6px 4px; }
+  .plan-seg button.on { background: var(--bg-card); color: var(--text-primary); }
+  .plan-row {
+    display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px 2px; min-height: 48px; text-align: left;
+    background: none; border: none; border-bottom: 0.5px solid var(--border); font-family: inherit; cursor: pointer; color: var(--text-primary);
+  }
+  .plan-row .pr-n { width: 58px; flex-shrink: 0; font-size: 13px; color: var(--text-primary); }
+  .plan-row .pr-n small { display: block; font-size: 11px; color: var(--text-secondary); }
+  .plan-row .pr-t { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
+  .plan-row .pr-i { color: var(--accent); font-size: 14px; flex-shrink: 0; display: flex; gap: 7px; align-items: center; }
+  .plan-row .pr-i svg { width: 14px; height: 14px; }
+  .plan-row.today { background: var(--study-bg); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+  .plan-entry { padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+  .plan-entry .plan-text { margin-top: 5px; }
+  #note-plan-row { gap: 8px; margin-top: 8px; display: none; }
+  #note-plan-row.show { display: flex; }
+  .book-intro summary { font-size: 15px; font-weight: 500; color: var(--text-primary); cursor: pointer; min-height: 24px; }
+  .book-intro dl { margin: 12px 0 0; }
+  .book-intro dt { font-size: 12px; color: var(--accent); }
+  .book-intro dd { margin: 1px 0 10px; font-size: 14.5px; line-height: 1.5; color: var(--text-primary); }
+  .book-intro-src { font-size: 11px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
+  .book-intro-src a { color: inherit; }
+
   /* ---------- Family Devotion ---------- */
   .devo-hero { text-align: center; margin: 2px 0 14px; }
   .devo-kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
@@ -918,6 +1012,7 @@
     </button>
   </div>
 
+  <button id="plan-pill"></button>
   <button id="theme-toggle" aria-label="Toggle theme">
     <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"></svg>
   </button>
@@ -990,6 +1085,10 @@
     <p id="note-verse-preview" class="drawer-verse" style="max-height:120px; overflow-y:auto;"></p>
     <textarea id="note-textarea" placeholder="Write a note on this verse..."></textarea>
     <button class="save-note-btn" id="save-note-confirm">Save note</button>
+    <div id="note-plan-row">
+      <button class="plan-btn" id="note-to-journal">Add to journal</button>
+      <button class="plan-btn" id="note-to-question">Add as a question</button>
+    </div>
   </div>
 </div>
 
@@ -1272,6 +1371,12 @@
     store('sj_livecache', JSON.stringify(cache));
   })();
 
+  // A Bible Recap day can cross books, so its verses carry their own (`b`).
+  // An ordinary feed is one book and its verses do not. Ask this rather than
+  // state.book whenever the question is about a particular verse.
+  let planFeedDay = null;
+  const bookOf = v => (v && v.b) || state.book;
+
   const readVerses = {};   // filled once CHAPTER_COUNTS is in scope, below
   const saved = load('sj_saved', {});
   const notes = load('sj_notes', {});
@@ -1477,17 +1582,19 @@
     cloudSyncTimer = setTimeout(() => {
       const devotion = {};
       devoDirty.forEach(k => { if (devoChecks[k]) devotion[k] = devoChecks[k]; });
+      const plan = planOutgoing();
       cloudDocRef().set({
         // readDates carries the streak. It was left out here and only written
         // at sign-in, so a streak built on one device never reached another.
         saved, notes, readBits: encodeRead(readVerses), openDates, readDates,
-        devotion, deleted: tombstones, updatedAt: Date.now()
+        devotion, plan, deleted: tombstones, updatedAt: Date.now()
       }, { merge: true }).then(() => {
         // Clear only what went out unchanged; a day toggled again while this
         // write was in flight stays queued for the next one.
         Object.keys(devotion).forEach(k => {
           if (devoChecks[k] && devoChecks[k].t === devotion[k].t) devoDirty.delete(k);
         });
+        planSent(plan);
         noteSyncOk();
       }).catch(reportSyncError);
     }, 1200);
@@ -1548,6 +1655,7 @@
           (data.openDates || []).forEach(d => { if (!openDates.includes(d)) openDates.push(d); });
           (data.readDates || []).forEach(d => { if (!readDates.includes(d)) readDates.push(d); });
           mergeDevoChecks(data.devotion);
+          planMerge(data.plan);
           // Take the union of both devices' deletions, then apply it — so a
           // note deleted anywhere stays deleted everywhere, instead of being
           // resurrected by whichever copy still had it.
@@ -1564,18 +1672,24 @@
           store('sj_open_dates', JSON.stringify(openDates));
           store('sj_read_dates', JSON.stringify(readDates));
           const writeBack = { saved, notes, readBits: encodeRead(readVerses),
-                              openDates, readDates, devotion: devoChecks,
+                              openDates, readDates, devotion: devoChecks, plan: planData,
                               deleted: tombstones, updatedAt: Date.now() };
           // The per-verse map this replaces is what the index-entry ceiling
           // was counting. Retire it the moment its contents are safely in
           // the bitmap, or it keeps costing 2 entries per verse forever.
           if (data.readVerses) writeBack.readVerses = firebase.firestore.FieldValue.delete();
+          // Taken before the write: something typed while it is in flight
+          // has to stay queued.
+          const planOut = Object.assign({}, planData);
           await cloudDocRef().set(writeBack, { merge: true });
           devoDirty.clear();
+          planSent(planOut);
         } else {
+          const planOut = Object.assign({}, planData);
           await cloudDocRef().set({ saved, notes, readBits: encodeRead(readVerses),
-                                    openDates, readDates, devotion: devoChecks,
+                                    openDates, readDates, devotion: devoChecks, plan: planData,
                                     deleted: tombstones, updatedAt: Date.now() });
+          planSent(planOut);
         }
         noteSyncOk();
         // On a normal launch the opening screen is already greeting them by
@@ -1591,6 +1705,7 @@
       refreshRailState();
     }
     if (typeof refreshHomeIfOpen === 'function') refreshHomeIfOpen();
+    refreshPlanPage();
     if (devoOpen && typeof renderDevotion === 'function' && devo.quarters[devo.qid]) renderDevotion();
     if (typeof setSplashWelcome === 'function' && !splashGone) setSplashWelcome();
     // The family's private catechism wording follows the signed-in account.
@@ -1708,12 +1823,12 @@
       textEl.textContent = '…';
       const refEl = document.createElement('p');
       refEl.className = 'verse-ref';
-      refEl.textContent = `${state.book} ${v.c}:${v.v}`;
+      refEl.textContent = `${bookOf(v)} ${v.c}:${v.v}`;
       refEl.onclick = () => openStudy(idx);
       page.appendChild(textEl);
       page.appendChild(refEl);
 
-      const noteKey = `${state.book}:${v.c}:${v.v}`;
+      const noteKey = `${bookOf(v)}:${v.c}:${v.v}`;
       if (notes[noteKey]) {
         const dot = document.createElement('span');
         dot.className = 'note-indicator';
@@ -1725,22 +1840,23 @@
 
       const next = state.verses[idx + 1];
       const isFirstOfChapter = idx > 0 && v.v === 1;
-      const isLastOfChapter = next && next.c !== v.c;
+      const isLastOfChapter = next && (next.c !== v.c || bookOf(next) !== bookOf(v));
 
       if (isFirstOfChapter) {
         const badge = document.createElement('div');
         badge.className = 'chapter-badge';
-        badge.textContent = `${state.book.toUpperCase()} ${v.c}`;
+        badge.textContent = `${bookOf(v).toUpperCase()} ${v.c}`;
         page.insertBefore(badge, page.firstChild);
       }
       if (isLastOfChapter) {
         const hint = document.createElement('div');
         hint.className = 'next-chapter-hint';
-        hint.innerHTML = `<span>${state.book} ${next.c} next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12l-7 7-7-7M12 19V5"/></svg>`;
+        hint.innerHTML = `<span>${bookOf(next)} ${next.c} next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12l-7 7-7-7M12 19V5"/></svg>`;
         page.appendChild(hint);
       }
       feed.appendChild(page);
     });
+    if (planFeedDay) feed.appendChild(planEndPage());
     loadVisibleText();
     updateChapterLabel();
     buildTicks();
@@ -1775,7 +1891,7 @@
   function writePlace() {
     const v = state.verses[currentIndex()];
     if (!v) return;
-    store(PLACE_KEY, JSON.stringify({ book: state.book, c: v.c, v: v.v }));
+    store(PLACE_KEY, JSON.stringify({ book: bookOf(v), c: v.c, v: v.v, plan: planFeedDay || 0 }));
   }
   function schedulePlace() {
     if (placeTimer !== null) clearTimeout(placeTimer);
@@ -1798,6 +1914,12 @@
     if (!counts) return;
     const c = p.c, v = p.v;
     if (!(c >= 1 && c <= counts.length && v >= 1 && v <= counts[c - 1])) return;
+    // Partway through a day's reading, come back to that day's reading: the
+    // plain book would run on past the end of it.
+    if (planOn() && p.plan && planChapterDay[p.book + ':' + c] === p.plan) {
+      openPlanFeed(p.plan, { b: p.book, c, v }, { quiet: true });
+      return;
+    }
     if (p.book === state.book && c === 1 && v === 1) return;
     const startedIn = state.book;
     ensureBookLoaded(p.book, () => {
@@ -1805,7 +1927,7 @@
       // that can land after the reader has already tapped through and gone
       // somewhere. Restoring then would yank them off the verse they chose,
       // so if they have moved at all, the restore has missed its moment.
-      if (state.book !== startedIn || feed.scrollTop > 0) return;
+      if (planFeedDay || state.book !== startedIn || feed.scrollTop > 0) return;
       suspendRead();
       state.book = p.book;
       state.chapter = c;
@@ -1834,11 +1956,20 @@
   // Choosing a book or chapter yourself ends the trail: a pill offering to go
   // back somewhere you deliberately left is noise. Only a cross-reference,
   // which moves you without being asked to, keeps it.
+  function leavePlanFeed() {
+    planFeedToken = null;
+    planFeedDay = null;
+    document.getElementById('app').classList.remove('plan-at-end');
+    updatePlanPill();
+  }
+
   function switchToBook(book, chapterNum, verseNum, opts) {
     const keepTrail = !!(opts && opts.keepTrail);
+    planFeedToken = null;   // a day still loading must not land on top of this
     ensureBookLoaded(book, () => {
       if (!keepTrail) clearRefTrail();
       suspendRead();
+      leavePlanFeed();
       state.book = book;
       state.chapter = chapterNum || 1;
       state.verses = BOOK_VERSES[book];
@@ -1854,8 +1985,10 @@
 
   function goToChapter(c, verseNum) {
     if (c < 1 || c > CHAPTER_COUNTS[state.book].length) return;
-    const idx = state.verses.findIndex(v => v.c === c && v.v === (verseNum || 1));
-    if (idx < 0) return;
+    const idx = state.verses.findIndex(v => v.c === c && v.v === (verseNum || 1) && bookOf(v) === state.book);
+    // A day's reading holds only its own chapters; anywhere else in the book
+    // means leaving it.
+    if (idx < 0) { if (planFeedDay) switchToBook(state.book, c, verseNum || 1); return; }
     suspendRead();
     feed.scrollTo({ top: idx * feed.clientHeight, behavior: 'auto' });
     setTimeout(() => { loadVisibleText(); updateChapterLabel(); updateThumbFromScroll(); refreshRailState(); resumeRead(); }, 60);
@@ -1877,10 +2010,11 @@
     if (state.translation === 'kjv' || state.translation === 'web') {
       return offlineText(v, state.translation);
     }
-    const cacheKey = `${state.translation}:${state.book}:${v.c}:${v.v}`;
+    const book = bookOf(v);
+    const cacheKey = `${state.translation}:${book}:${v.c}:${v.v}`;
     if (state.liveTextCache[cacheKey]) return state.liveTextCache[cacheKey];
     try {
-      const text = await fetchLiveVerse(v.c, v.v, state.translation);
+      const text = await fetchLiveVerse(book, v.c, v.v, state.translation);
       state.liveTextCache[cacheKey] = text;
       trimLiveCache();
       store('sj_livecache', JSON.stringify(state.liveTextCache));
@@ -1911,11 +2045,11 @@
     return ids;
   }
 
-  async function fetchLiveVerse(chapter, verse, trans) {
+  async function fetchLiveVerse(book, chapter, verse, trans) {
     const ids = await resolveBibleIds();
     const bibleId = ids[trans];
     if (!bibleId) throw new Error('No bible id for ' + trans);
-    const verseId = `${BOOK_CODES[state.book]}.${chapter}.${verse}`;
+    const verseId = `${BOOK_CODES[book]}.${chapter}.${verse}`;
     const res = await fetch(`https://api.scripture.api.bible/v1/bibles/${bibleId}/verses/${verseId}?content-type=text&include-notes=false&include-titles=false&include-chapter-numbers=false&include-verse-numbers=false&include-verse-spans=false`, {
       headers: { 'api-key': API_BIBLE_KEY }
     });
@@ -1952,6 +2086,7 @@
   }
 
   let lastSeenChapter = 1;
+  let lastSeenBook = 'James';
   // Reaching a new chapter is the beat the whole feed builds toward, and it
   // was passing with an 11px badge. This marks it: the numeral arrives, and
   // the line underneath says either that the chapter behind you is finished
@@ -1974,16 +2109,17 @@
   }
 
   let chapterFlashTimer = null;
-  function showChapterFlash(chapter, prevChapter) {
+  function showChapterFlash(chapter, prevChapter, prevBook) {
+    prevBook = prevBook || state.book;
     const el = document.getElementById('chapter-flash');
     const counts = CHAPTER_COUNTS[state.book] || [];
-    const finished = prevChapter && prevChapter !== chapter && chapterIsRead(state.book, prevChapter);
+    const finished = prevChapter && (prevChapter !== chapter || prevBook !== state.book) && chapterIsRead(prevBook, prevChapter);
 
     document.getElementById('cf-book').textContent = state.book;
     document.getElementById('cf-num').textContent = chapter;
     const sub = document.getElementById('cf-sub');
     if (finished) {
-      sub.textContent = `${state.book} ${prevChapter} complete`;
+      sub.textContent = `${prevBook} ${prevChapter} complete`;
       sub.classList.add('done');
     } else {
       const read = chaptersReadIn(state.book);
@@ -2040,12 +2176,13 @@
     for (let i = lo; i <= hi; i++) {
       const verse = state.verses[i];
       if (!verse) continue;
-      const key = `${state.book}:${verse.c}:${verse.v}`;
+      const key = `${bookOf(verse)}:${verse.c}:${verse.v}`;
       if (!readVerses[key]) { readVerses[key] = true; changed = true; }
     }
     // Landing on a verse is not reading it: opening the app puts one on the
     // screen, and counting that would make the streak mean "opened" again by
     // the back door. The day is only recorded once the reader has moved.
+    planMarkSeen(lo, hi);
     const moved = lastReadIdx !== null && idx !== lastReadIdx;
     lastReadIdx = idx;
     if (changed) {
@@ -2084,8 +2221,10 @@
     const v = state.verses[idx];
     if (v) {
       document.getElementById('chapter-num').textContent = v.c;
+      const bookChanged = bookOf(v) !== state.book;
+      state.book = bookOf(v);
       document.getElementById('book-name-label').textContent = state.book;
-      const chapterChanged = v.c !== state.chapter;
+      const chapterChanged = v.c !== state.chapter || bookChanged;
       state.chapter = v.c;
       markReadThrough(idx);
       schedulePlace();
@@ -2094,15 +2233,16 @@
         positionBounds();
         updateThumbFromScroll();
       }
-      if (v.c !== lastSeenChapter && v.v === 1) {
+      if ((v.c !== lastSeenChapter || (planFeedDay && state.book !== lastSeenBook)) && v.v === 1) {
         const page = feed.querySelector(`.verse-page[data-index="${idx}"]`);
         if (page) {
           page.classList.add('chapter-pulse');
           setTimeout(() => page.classList.remove('chapter-pulse'), 950);
         }
-        showChapterFlash(v.c, lastSeenChapter);
+        showChapterFlash(v.c, lastSeenChapter, planFeedDay ? lastSeenBook : null);
       }
       lastSeenChapter = v.c;
+      lastSeenBook = state.book;
     }
   }
 
@@ -2111,14 +2251,14 @@
     clearTimeout(scrollTimeout);
     updateThumbFromScroll();
     showScrollActive();
-    scrollTimeout = setTimeout(() => { loadVisibleText(); updateChapterLabel(); }, 80);
+    scrollTimeout = setTimeout(() => { loadVisibleText(); updateChapterLabel(); planCheckEnd(); }, 80);
   });
 
   // ---------- Left scrollbar (chapter-scoped, even though feed scrolls continuously) ----------
   const track = document.getElementById('scrollbar-track');
   const thumb = document.getElementById('scrollbar-thumb');
 
-  function chapterStartIndex(c) { return state.verses.findIndex(v => v.c === c); }
+  function chapterStartIndex(c) { return state.verses.findIndex(v => v.c === c && bookOf(v) === state.book); }
   function chapterLength(c) { return CHAPTER_COUNTS[state.book][c - 1]; }
 
   function buildTicks() {
@@ -2322,7 +2462,7 @@
   };
 
   // ---------- Save / Note / Share / Screenshot ----------
-  function verseKey(idx) { const v = state.verses[idx]; return `${state.book}:${v.c}:${v.v}`; }
+  function verseKey(idx) { const v = state.verses[idx]; return `${bookOf(v)}:${v.c}:${v.v}`; }
 
   function refreshRailState() {
     const idx = currentIndex();
@@ -2367,39 +2507,41 @@
     }
   }
 
-  let noteEditState = { idx: 0, span: 1, maxSpan: 1, book: null };
+  // The editor works on the whole book rather than the feed. A day's reading
+  // holds only some chapters, and a note's range is counted in book order.
+  let noteEditState = { idx: 0, feedIdx: 0, span: 1, maxSpan: 1, book: null };
+  const noteBook = () => BOOK_VERSES[noteEditState.book] || [];
 
   function renderNoteRangeLabel() {
-    const idx = noteEditState.idx;
-    const startV = state.verses[idx];
-    if (!startV || state.book !== noteEditState.book) { closeDrawer('note-overlay'); return; }
+    const idx = noteEditState.idx, book = noteEditState.book, arr = noteBook();
+    const startV = arr[idx];
+    if (!startV) { closeDrawer('note-overlay'); return; }
     // A span restored from a backup or another phone can run past the verses
     // this book has from here; clamp it instead of reading past the end.
-    noteEditState.span = Math.max(1, Math.min(noteEditState.span, state.verses.length - idx));
-    const endV = state.verses[idx + noteEditState.span - 1];
+    noteEditState.span = Math.max(1, Math.min(noteEditState.span, arr.length - idx));
+    const endV = arr[idx + noteEditState.span - 1];
     const label = noteEditState.span === 1
-      ? `${state.book} ${startV.c}:${startV.v}`
-      : `${state.book} ${startV.c}:${startV.v} – ${endV.c}:${endV.v}`;
+      ? `${book} ${startV.c}:${startV.v}`
+      : `${book} ${startV.c}:${startV.v} – ${endV.c}:${endV.v}`;
     document.getElementById('note-range-label').textContent = label;
     document.getElementById('note-ref').textContent = label;
-    const texts = [];
-    for (let i = 0; i < noteEditState.span; i++) {
-      const vv = state.verses[idx + i];
-      if (vv) texts.push(vv.kjv);
-    }
-    document.getElementById('note-verse-preview').textContent = texts.join(' ');
+    document.getElementById('note-verse-preview').textContent =
+      arr.slice(idx, idx + noteEditState.span).map(x => x.kjv).join(' ');
   }
 
-  function openNoteEditor(idx) {
-    const key = verseKey(idx);
+  function openNoteEditor(feedIdx) {
+    const key = verseKey(feedIdx);
+    const at = state.verses[feedIdx];
     const existing = getNoteEntry(key);
-    noteEditState.idx = idx;
-    noteEditState.book = state.book;
+    noteEditState.feedIdx = feedIdx;
+    noteEditState.book = bookOf(at);
+    noteEditState.idx = noteBook().findIndex(x => x.c === at.c && x.v === at.v);
     noteEditState.span = existing ? existing.span : 1;
-    noteEditState.maxSpan = Math.min(12, state.verses.length - idx);
+    noteEditState.maxSpan = Math.min(12, noteBook().length - noteEditState.idx);
     document.getElementById('note-textarea').value = existing ? existing.text : '';
     document.getElementById('note-textarea').dataset.key = key;
     renderNoteRangeLabel();
+    refreshNotePlanRow();
     openDrawer('note-overlay');
   }
 
@@ -2417,7 +2559,8 @@
     if (!page) return;
     const existingDot = page.querySelector('.note-indicator');
     const v = state.verses[idx];
-    const key = `${state.book}:${v.c}:${v.v}`;
+    if (!v) return;
+    const key = `${bookOf(v)}:${v.c}:${v.v}`;
     if (notes[key] && !existingDot) {
       const dot = document.createElement('span');
       dot.className = 'note-indicator';
@@ -2431,16 +2574,13 @@
   }
 
   document.getElementById('save-note-confirm').onclick = () => {
-    // Never write a note's range against a different book than it was opened on.
-    if (state.book !== noteEditState.book || !state.verses[noteEditState.idx]) {
-      closeDrawer('note-overlay');
-      showToast('The book changed, so the note was not saved. Open it again.');
-      return;
-    }
+    // The range is counted in the note's own book, so it lands on the right
+    // verses even if the feed has moved on behind the drawer.
+    if (!noteBook()[noteEditState.idx]) { closeDrawer('note-overlay'); return; }
     const key = document.getElementById('note-textarea').dataset.key;
     const existing = getNoteEntry(key);
     const oldSpan = existing ? existing.span : 0;
-    const oldIdx = noteEditState.idx;
+    const oldIdx = noteEditState.feedIdx;
     if (existing) clearNoteRange(existing.startKey, existing.span);
     const val = document.getElementById('note-textarea').value.trim();
     if (existing && !val) markDeleted('notes', existing.startKey);
@@ -2449,8 +2589,8 @@
       notes[key] = { text: val, span: noteEditState.span, t };
       markAlive('notes', key);
       for (let i = 1; i < noteEditState.span; i++) {
-        const vv = state.verses[noteEditState.idx + i];
-        if (vv) notes[`${state.book}:${vv.c}:${vv.v}`] = { ref: key, t };
+        const vv = noteBook()[noteEditState.idx + i];
+        if (vv) notes[`${noteEditState.book}:${vv.c}:${vv.v}`] = { ref: key, t };
       }
     }
     store('sj_notes', JSON.stringify(notes));
@@ -2466,7 +2606,7 @@
     const idx = currentIndex();
     const v = state.verses[idx];
     const text = await getVerseText(idx);
-    const shareText = `"${text}"\n${state.book} ${v.c}:${v.v}`;
+    const shareText = `"${text}"\n${bookOf(v)} ${v.c}:${v.v}`;
     if (navigator.share) {
       try { await navigator.share({ text: shareText }); } catch (e) {}
     } else {
@@ -2574,10 +2714,10 @@
 
       ctx.font = '28px -apple-system, sans-serif';
       ctx.fillStyle = isDark ? '#8a8a85' : '#6B6B66';
-      ctx.fillText(`${state.book} ${v.c}:${v.v}`, W / 2, cursorY + 50);
+      ctx.fillText(`${bookOf(v)} ${v.c}:${v.v}`, W / 2, cursorY + 50);
 
       canvas.toBlob(async blob => {
-        const filename = `${state.book}-${v.c}-${v.v}.png`;
+        const filename = `${bookOf(v)}-${v.c}-${v.v}.png`;
         const file = new File([blob], filename, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
@@ -3090,7 +3230,7 @@
   function pushRefTrail() {
     const verse = state.verses[currentIndex()];
     if (!verse) return;
-    refTrail.push({ book: state.book, c: verse.c, v: verse.v });
+    refTrail.push({ book: bookOf(verse), c: verse.c, v: verse.v, plan: planFeedDay });
     updateReturnPill();
   }
 
@@ -3104,7 +3244,7 @@
     const back = refTrail[refTrail.length - 1];
     if (!back) { pill.classList.remove('show'); return; }
     document.getElementById('return-label').textContent =
-      `Back to ${back.book} ${back.c}:${back.v}`;
+      'Back to ' + (back.label || `${back.book} ${back.c}:${back.v}`);
     pill.classList.add('show');
   }
 
@@ -3112,7 +3252,9 @@
     const back = refTrail.pop();
     if (!back) return;
     updateReturnPill();
-    switchToBook(back.book, back.c, back.v, { keepTrail: true });
+    if (back.open) back.open();
+    else if (back.plan) openPlanFeed(back.plan, { b: back.book, c: back.c, v: back.v }, { keepTrail: true });
+    else switchToBook(back.book, back.c, back.v, { keepTrail: true });
   };
 
   // ---------- Words of Jesus ----------
@@ -3143,7 +3285,7 @@
   function redSpansFor(verse) {
     const table = redLetter && redLetter[state.translation];
     if (!table) return null;
-    const spans = (table[state.book] || {})[`${verse.c}:${verse.v}`];
+    const spans = (table[bookOf(verse)] || {})[`${verse.c}:${verse.v}`];
     return spans && spans.length ? spans : null;
   }
 
@@ -3182,7 +3324,7 @@
     const drawer = document.getElementById('study-drawer');
     drawer.innerHTML = `
       <div class="drawer-handle"></div>
-      <p class="drawer-ref">${state.book} ${v.c}:${v.v}</p>
+      <p class="drawer-ref">${bookOf(v)} ${v.c}:${v.v}</p>
       <p class="drawer-verse">${v.kjv}</p>
       <button class="menu-item" data-opt="explain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Explain easier</button>
       <button class="menu-item" data-opt="original"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z"/></svg>Original language</button>
@@ -3192,10 +3334,10 @@
     // The drawer holds a position in the book that was open when it opened.
     // If the book has changed since, that position means a different verse
     // (or none), so close rather than show the wrong study.
-    const openedOn = state.book;
+    const openedOn = verseKey(idx);
     drawer.querySelectorAll('[data-opt]').forEach(btn => {
       btn.onclick = () => {
-        if (state.book !== openedOn || !state.verses[idx]) { closeDrawer('study-overlay'); return; }
+        if (!state.verses[idx] || verseKey(idx) !== openedOn) { closeDrawer('study-overlay'); return; }
         renderStudyResult(idx, btn.dataset.opt);
       };
     });
@@ -3212,7 +3354,7 @@
     const v = state.verses[idx];
     if (!v) { closeDrawer('study-overlay'); return; }
     const key = studyKey(idx);
-    const data = (BOOK_STUDY[state.book] || {})[key] || {};
+    const data = (BOOK_STUDY[bookOf(v)] || {})[key] || {};
     const drawer = document.getElementById('study-drawer');
     const titles = { explain: 'Explain easier', original: 'Original language', deeper: 'Deeper study', related: 'Related verses' };
 
@@ -3261,7 +3403,7 @@
       <div class="drawer-handle"></div>
       <button class="back-btn" id="study-back">‹ Back</button>
       <p class="study-title">${titles[opt]}</p>
-      <p class="drawer-ref">${state.book} ${v.c}:${v.v}</p>
+      <p class="drawer-ref">${bookOf(v)} ${v.c}:${v.v}</p>
       ${body}
       ${takeawayCard ? `
         <div class="study-card">
@@ -3282,9 +3424,9 @@
         <button id="sr-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
       </div>
     `;
-    const resultBook = state.book;
+    const resultOn = verseKey(idx);
     document.getElementById('study-back').onclick = () => {
-      if (state.book !== resultBook) { closeDrawer('study-overlay'); return; }
+      if (!state.verses[idx] || verseKey(idx) !== resultOn) { closeDrawer('study-overlay'); return; }
       openStudy(idx);
     };
     drawer.querySelectorAll('.related-link.available').forEach(el => {
@@ -3434,6 +3576,7 @@
     const days = last7Days();
     let html = `
       <img src="cross.png" class="home-logo" alt="">
+      ${planHomeHtml()}
       ${accountRowHtml()}
       <div class="tracker-card">
         <div class="streak-row">
@@ -3503,6 +3646,7 @@
     drawer.querySelectorAll('.plan-card[data-badge]').forEach(card => {
       card.onclick = () => openBadgeDetail(card.dataset.badge);
     });
+    wirePlanHome();
     document.getElementById('lib-saved-row').onclick = () => openSavedBrowser();
     document.getElementById('lib-notes-row').onclick = () => openNotesBrowser();
     document.getElementById('lib-backup-row').onclick = () => openBackupSheet();
@@ -3794,6 +3938,7 @@
     const anyRead = readByChapter.some(n => n > 0);
 
     let html = `<button class="back-btn" id="home-back">‹ Back to home</button>`;
+    if (!clearMode) html += bookIntroHtml(book, false);
     html += `<div class="verse-grid${clearMode ? ' clearing' : ''}" style="grid-template-columns:repeat(5,1fr);">`;
     counts.forEach((count, ci) => {
       const chapterNum = ci + 1;
@@ -3847,6 +3992,8 @@
   // ---------- My notes browser ----------
 
   function openNotesBrowser() {
+    const planTabs = planNotesTabs();
+    if (planUI.notesTab !== 'verse') { renderPlanNotes(); return; }
     setTrayActive('notes');
     setHomeTitle('Notes');
     const drawer = document.getElementById('home-content');
@@ -3878,7 +4025,7 @@
     });
     Object.keys(byBook).forEach(b => byBook[b].sort((a, b2) => a.startC - b2.startC || a.startV - b2.startV));
 
-    let html = `<button class="back-btn" id="notes-back">‹ Back to home</button>`;
+    let html = `<button class="back-btn" id="notes-back">‹ Back to home</button>` + planTabs;
     const books = Object.keys(byBook);
     if (books.length === 0) {
       html += `<p class="study-body" style="text-align:center;">No notes yet. Tap the note icon on any verse to add one.</p>`;
@@ -3902,6 +4049,7 @@
     drawer.innerHTML = html;
     document.getElementById('notes-back').onclick = () => openHome();
     wireFilter('notes', openNotesBrowser);
+    wirePlanNotesTabs(drawer);
     drawer.querySelectorAll('.row-del').forEach(btn => {
       btn.onclick = e => {
         e.stopPropagation();
@@ -3946,6 +4094,7 @@
       readBits: encodeRead(readVerses),
       readDates: readDates,
       openDates: openDates,
+      plan: planData,
       deleted: tombstones,
     };
   }
@@ -3991,7 +4140,8 @@
         starts.push(entry);
       }
     });
-    if (!starts.length) { showToast('No notes to export'); return; }
+    const planLines = planExportLines();
+    if (!starts.length && !planLines.length) { showToast('No notes to export'); return; }
 
     showToast('Preparing notes...');
     ensureSearchIndex(() => {
@@ -4020,6 +4170,7 @@
         String(entry.text || '').split('\n').forEach(l => out.push('  ' + l));
         out.push('', '----------------------------------------', '');
       });
+      if (planLines.length) out.push('The Bible Recap journal', '', '----------------------------------------', '', ...planLines);
       deliverFile('biblescroll-notes-' + stamp() + '.txt', out.join('\n'), 'text/plain');
     });
   }
@@ -4044,6 +4195,7 @@
       mergeNewer(notes, data.notes, noteTime);
       decodeReadInto(readVerses, data.readBits);
       mergeLegacyRead(readVerses, data.readVerses);
+      planMerge(data.plan, true);
       (data.readDates || []).forEach(d => { if (!readDates.includes(d)) readDates.push(d); });
       (data.openDates || []).forEach(d => { if (!openDates.includes(d)) openDates.push(d); });
       Object.keys(data.deleted || {}).forEach(k => {
@@ -4206,7 +4358,7 @@
   // or from the index if a previous search already fetched it. Not worth two
   // megabytes on its own just to preview one reference.
   function verseTextFor(ref) {
-    const held = ref.book === state.book ? state.verses : BOOK_VERSES[ref.book];
+    const held = BOOK_VERSES[ref.book];
     if (held) {
       const v = held.find(x => x.c === ref.c && x.v === ref.v);
       if (v) return v.kjv;
@@ -4253,7 +4405,7 @@
     if (bare) {
       const c = parseInt(bare[1], 10);
       const vnum = bare[2] ? parseInt(bare[2], 10) : null;
-      showResults(state.verses
+      showResults((BOOK_VERSES[state.book] || [])
         .filter(v => v.c === c && (vnum === null || v.v === vnum))
         .slice(0, 25)
         .map(v => ({ book: state.book, c: v.c, v: v.v, text: v.kjv })));
@@ -4280,7 +4432,7 @@
 
     // Matches in the open book come back immediately; the rest follow once
     // the index is in, so a search never sits on an empty screen.
-    const here = state.verses
+    const here = (BOOK_VERSES[state.book] || [])
       .filter(v => (v.kjv || '').toLowerCase().includes(q)
                 || (v.web || '').toLowerCase().includes(q))
       .slice(0, 25)
@@ -5081,7 +5233,825 @@
     drawer.querySelectorAll('.fam-del').forEach(b => { b.onclick = () => removeFamilyMember(b.dataset.email); });
   }
 
+  // ---------- The Bible Recap plan ----------
+  // The 365-day chronological schedule published at thebiblerecap.com/start,
+  // for reading alongside the book. Only the schedule is here; the recaps are
+  // in the book. Each day is `book index:chapters`, joined by | when a day
+  // draws on more than one book. Every one of the 1,189 chapters appears once.
+  const PLAN_LEN = 365;
+  const PLAN_DAYS = '0:1-3;0:4-7;0:8-11;17:1-5;17:6-9;17:10-13;17:14-16;17:17-20;17:21-23;17:24-28;17:29-31;17:32-34;17:35-37;17:38-39;17:40-42;0:12-15;0:16-18;0:19-21;0:22-24;0:25-26;0:27-29;0:30-31;0:32-34;0:35-37;0:38-40;0:41-42;0:43-45;0:46-47;0:48-50;1:1-3;1:4-6;1:7-9;1:10-12;1:13-15;1:16-18;1:19-21;1:22-24;1:25-27;1:28-29;1:30-32;1:33-35;1:36-38;1:39-40;2:1-4;2:5-7;2:8-10;2:11-13;2:14-15;2:16-18;2:19-21;2:22-23;2:24-25;2:26-27;3:1-2;3:3-4;3:5-6;3:7;3:8-10;3:11-13;3:14-15|18:90;3:16-17;3:18-20;3:21-22;3:23-25;3:26-27;3:28-30;3:31-32;3:33-34;3:35-36;4:1-2;4:3-4;4:5-7;4:8-10;4:11-13;4:14-16;4:17-20;4:21-23;4:24-27;4:28-29;4:30-31;4:32-34|18:91;5:1-4;5:5-8;5:9-11;5:12-15;5:16-18;5:19-21;5:22-24;6:1-2;6:3-5;6:6-7;6:8-9;6:10-12;6:13-15;6:16-18;6:19-21;7:1-4;8:1-3;8:4-8;8:9-12;8:13-14;8:15-17;8:18-20|18:11,59;8:21-24;18:7,27,31,34,52;18:56,120,140-142;8:25-27;18:17,35,54,63;8:28-31|18:18;18:121,123-125,128-130;9:1-4;18:6,8-10,14,16,19,21;12:1-2;18:43-45,49,84-85,87;12:3-5;18:73,77-78;12:6;18:81,88,92-93;12:7-10;18:102-104;9:5|12:11-12;18:133;18:106-107;12:13-16;18:1-2,15,22-24,47,68;18:89,96,100-101,105,132;9:6-7|12:17;18:25,29,33,36,39;9:8-9|12:18;18:50,53,60,75;9:10|12:19|18:20;18:65-67,69-70;9:11-12|12:20;18:32,51,86,122;9:13-15;18:3-4,12-13,28,55;9:16-18;18:26,40,58,61-62,64;9:19-21;18:5,38,41-42;9:22-23|18:57;18:95,97-99;9:24|12:21-22|18:30;18:108-110;12:23-25;18:131,138-139,143-145;12:26-29|18:127;18:111-118;10:1-2|18:37,71,94;18:119;10:3-4;13:1|18:72;21:1-8;19:1-3;19:4-6;19:7-9;19:10-12;19:13-15;19:16-18;19:19-21;19:22-24;10:5-6|13:2-3;10:7|13:4;10:8|13:5;13:6-7|18:136;18:134,146-150;10:9|13:8;19:25-26;19:27-29;20:1-6;20:7-12;10:10-11|13:9;19:30-31;10:12-14;13:10-12;10:15|13:13-16;10:16|13:17;10:17-19;10:20-21;10:22|13:18;13:19-23;30:1|18:82-83;11:1-4;11:5-8;11:9-11;11:12-13|13:24;11:14|13:25;31:1-4;11:15|13:26;22:1-4;22:5-8;29:1-5;29:6-9;13:27|22:9-12;32:1-7;13:28|11:16-17;22:13-17;22:18-22;22:23-27;11:18|13:29-31|18:48;27:1-7;27:8-14;22:28-30;22:31-34;22:35-36;22:37-39|18:76;22:40-43;22:44-48;11:19|18:46,80,135;22:49-53;22:54-58;22:59-63;22:64-66;11:20-21;13:32-33;33:1-3;11:22-23|13:34-35;35:1-3;23:1-3;23:4-6;23:7-9;23:10-13;23:14-17;23:18-22;23:23-25;23:26-29;23:30-31;23:32-34;23:35-37;23:38-40|18:74,79;11:24-25|13:36;34:1-3;23:41-45;23:46-48;23:49-50;23:51-52;24:1-2;24:3-5;25:1-4;25:5-8;25:9-12;25:13-15;25:16-17;25:18-20;25:21-22;25:23-24;25:25-27;25:28-30;25:31-33;25:34-36;25:37-39;25:40-42;25:43-45;25:46-48;28:1-3;26:1-3;26:4-6;26:7-9;26:10-12;14:1-3;14:4-6|18:137;36:1-2;37:1-4;37:5-9;37:10-14;16:1-5;16:6-10;14:7-10;15:1-5;15:6-7;15:8-10;15:11-13|18:126;38:1-4;41:1|42:1;39:1|41:2;39:2;39:3|40:1|41:3;39:4|41:4-5;42:2-4;39:8|40:2;42:5;39:12|40:3|41:6;39:5-7;39:9|41:7;39:11;41:11;39:13|41:8;40:4-5;39:10;39:14|40:6|41:9;42:6;39:15|40:7;39:16|40:8;39:17|40:9;39:18;42:7-8;42:9-10;41:10;41:12-13;41:14-15;41:16-17;42:11;41:18;39:19|40:10;39:20-21;41:19;40:11|42:12;39:22|40:12;39:23|41:20-21;40:13;39:24;39:25;39:26|40:14;41:22|42:13;42:14-17;39:27|40:15;41:23|42:18-19;39:28|40:16;41:24|42:20-21;43:1-3;43:4-6;43:7-8;43:9-10;43:11-12;43:13-14;58:1-5;43:15-16;47:1-3;47:4-6;43:17;51:1-5|52:1-3;43:18-19;45:1-4;45:5-8;45:9-11;45:12-14;45:15-16;46:1-4;46:5-9;46:10-13;44:1-3;44:4-7;44:8-10;44:11-13;44:14-16;43:20-23;43:24-26;43:27-28;50:1-4|56:1;48:1-6;49:1-4;53:1-6;55:1-3;59:1-5;57:1-6;57:7-10;57:11-13;54:1-4;60:1-3|64:1;61:1-5;62:1|63:1;65:1-5;65:6-11;65:12-18;65:19-22'.split(';').map(day => day.split('|').map(seg => {
+    const at = seg.indexOf(':');
+    return { b: BOOKS_66[+seg.slice(0, at)], r: seg.slice(at + 1) };
+  }));
+
+  function planExpand(r) {
+    const out = [];
+    r.split(',').forEach(p => {
+      const m = p.split('-').map(Number);
+      for (let c = m[0]; c <= (m[1] || m[0]); c++) out.push(c);
+    });
+    return out;
+  }
+  function chapterName(b, c) {
+    if (CHAPTER_COUNTS[b].length === 1) return b;
+    return (b === 'Psalms' ? 'Psalm' : b) + ' ' + c;
+  }
+  function planLabel(day) {
+    return PLAN_DAYS[day - 1].map(s => {
+      if (CHAPTER_COUNTS[s.b].length === 1) return s.b;
+      const one = /^\d+$/.test(s.r);
+      return (s.b === 'Psalms' && one ? 'Psalm' : s.b) + ' ' + s.r.replace(/,/g, ', ');
+    }).join(', ');
+  }
+  // Chapters of a day in reading order, each with where its verses start in
+  // the day's run, plus the reverse lookup from a chapter to its day.
+  const planChapterDay = {};
+  const PLAN_CHAPTERS = PLAN_DAYS.map((segs, i) => {
+    const out = [];
+    let at = 0;
+    segs.forEach(s => planExpand(s.r).forEach(c => {
+      const n = CHAPTER_COUNTS[s.b][c - 1];
+      out.push({ b: s.b, c, at, n });
+      planChapterDay[s.b + ':' + c] = i + 1;
+      at += n;
+    }));
+    out.total = at;
+    return out;
+  });
+
+  // ---------- About each book ----------
+  // Who wrote it, to whom, when, and in what style: the four things The Bible
+  // Recap suggests looking up before starting a new book. Tradition is called
+  // tradition, and a disputed date says so. Dates were checked against the ESV
+  // Global Study Bible's chart of the letters, Bible Gateway and BibleRef.
+  const BOOK_INTROS = {
+    "Genesis": ["Moses, by long tradition. The book itself does not name its writer.", "Israel in the wilderness, on the way to the promised land", "About 1446 to 1406 BC", "Narrative history, with family records and some poetry"],
+    "Exodus": ["Moses, by long tradition", "Israel in the wilderness, after leaving Egypt", "About 1446 to 1406 BC", "Narrative history and law, with a victory song in chapter 15"],
+    "Leviticus": ["Moses, by long tradition", "Israel at Sinai, especially the priests who led its worship", "About 1446 to 1406 BC", "Law and instructions for worship"],
+    "Numbers": ["Moses, by long tradition", "Israel, near the end of its forty years in the wilderness", "About 1446 to 1406 BC", "Narrative history, with census lists, laws and some poetry"],
+    "Deuteronomy": ["Moses, by long tradition. Chapter 34, on his death, was added by someone else.", "The new generation about to enter Canaan", "About 1406 BC", "Farewell sermons and law, with a song and a blessing at the end"],
+    "Joshua": ["Not named. Tradition credits Joshua for most of it.", "Israel, settled in the land", "About 1400 to 1370 BC", "Narrative history, with long lists of land given to each tribe"],
+    "Judges": ["Not named. Jewish tradition suggests Samuel.", "Israel, around the time its first kings began to rule", "About 1045 to 1000 BC", "Narrative history, with a victory song in chapter 5"],
+    "Ruth": ["Not named. Jewish tradition suggests Samuel.", "Israel, during or after David's reign", "About 1011 to 931 BC", "A short story told in four scenes"],
+    "1 Samuel": ["Not named. Tradition points to Samuel and others who kept records.", "Israel, after the kingdom had divided", "About 930 to 722 BC", "Narrative history, with a prayer in song from Hannah"],
+    "2 Samuel": ["Not named. Samuel had died by this point, so later writers finished the account.", "Israel, after the kingdom had divided", "About 930 to 722 BC", "Narrative history, with songs from David"],
+    "1 Kings": ["Not named. Jewish tradition suggests Jeremiah.", "Jews living in exile", "About 560 to 540 BC", "Narrative history that weighs each king by his faithfulness to God"],
+    "2 Kings": ["Not named. Jewish tradition suggests Jeremiah.", "Jews living in exile, asking how it came to this", "About 560 to 540 BC", "Narrative history, ending with the fall of Jerusalem"],
+    "1 Chronicles": ["Not named. Jewish tradition suggests Ezra.", "Jews back in Jerusalem after the exile", "About 450 to 425 BC", "Family records and narrative history centered on David"],
+    "2 Chronicles": ["Not named. Jewish tradition suggests Ezra.", "Jews back in Jerusalem after the exile", "About 450 to 425 BC", "Narrative history centered on the temple and Judah's kings"],
+    "Ezra": ["Ezra, a priest and scribe, by tradition", "Jews who had returned to Jerusalem", "About 457 to 430 BC", "Narrative history, with official letters and lists"],
+    "Nehemiah": ["Nehemiah's own memoirs, probably gathered by Ezra", "Jews who had returned to Jerusalem", "About 445 to 400 BC", "First-person memoir and narrative history"],
+    "Esther": ["Not named. Mordecai, Ezra and Nehemiah have all been suggested.", "Jews who kept the feast of Purim", "About 465 to 400 BC", "A dramatic story set in the Persian court"],
+    "Job": ["Unknown", "God's people, though the story is set outside Israel", "Uncertain. The setting feels as old as Abraham, but it may have been written much later.", "Wisdom literature: long poetic speeches framed by a short story"],
+    "Psalms": ["Many writers. David is named most often, along with Asaph, the sons of Korah, Solomon, Moses and others.", "Israel, for worship and prayer", "Collected over many centuries, about 1400 to 500 BC", "Hebrew poetry: praise, lament, thanks and wisdom"],
+    "Proverbs": ["Mostly Solomon, with sayings from Agur, Lemuel and other wise men", "Young people learning to live well, and all of Israel", "About 950 to 700 BC", "Wisdom literature: fatherly advice, then short sayings"],
+    "Ecclesiastes": ["\"The Preacher, the son of David,\" traditionally Solomon", "Israel, and anyone asking what life is for", "About 935 BC, if Solomon wrote it", "Wisdom literature: reflections in prose and poetry"],
+    "Song of Solomon": ["Solomon, by tradition", "Israel", "About 960 to 931 BC", "Love poetry, sung between a bride and groom"],
+    "Isaiah": ["Isaiah, son of Amoz, a prophet in Jerusalem", "Judah and Jerusalem", "About 700 to 681 BC", "Prophecy, mostly poetry, with some history in chapters 36 to 39"],
+    "Jeremiah": ["Jeremiah, who dictated to his scribe Baruch", "Judah, before and after Jerusalem fell", "About 626 to 580 BC", "Prophecy in poetry and prose, with stories from his life"],
+    "Lamentations": ["Not named. Traditionally Jeremiah.", "Survivors of Jerusalem's fall", "About 586 BC", "Five poems of grief. Four are built on the Hebrew alphabet."],
+    "Ezekiel": ["Ezekiel, a priest taken to Babylon", "Jews in exile in Babylon", "About 593 to 571 BC", "Prophecy, with visions, parables and acted-out signs"],
+    "Daniel": ["Daniel, by tradition", "Jews in exile and those who came after", "About 536 to 530 BC. Some scholars date it later.", "Court stories in chapters 1 to 6, then visions of the future"],
+    "Hosea": ["Hosea", "The northern kingdom of Israel", "About 750 to 710 BC", "Prophecy in poetry, pictured through Hosea's own marriage"],
+    "Joel": ["Joel, son of Pethuel", "Judah", "Debated: either about 835 to 796 BC or 500 to 450 BC", "Prophecy in poetry, beginning with a plague of locusts"],
+    "Amos": ["Amos, a shepherd from Tekoa in Judah", "The northern kingdom of Israel", "About 760 to 750 BC", "Prophecy in poetry, with a series of visions"],
+    "Obadiah": ["Obadiah", "About Edom, for the comfort of Judah", "Debated: anywhere from about 850 to 450 BC", "Prophecy: a single short poem of judgment"],
+    "Jonah": ["Not named. The story is about the prophet Jonah, son of Amittai, and tradition credits him.", "Israel", "Debated: Jonah lived in the 700s BC, but it may have been written later.", "Narrative, with a prayer in poetry in chapter 2"],
+    "Micah": ["Micah of Moresheth", "Judah and Israel", "About 735 to 700 BC", "Prophecy in poetry, moving between judgment and hope"],
+    "Nahum": ["Nahum of Elkosh", "About Nineveh, for the comfort of Judah", "About 663 to 612 BC", "Prophecy in poetry"],
+    "Habakkuk": ["Habakkuk", "Judah, before Babylon invaded", "About 612 to 589 BC", "Prophecy: a conversation with God, then a prayer in song"],
+    "Zephaniah": ["Zephaniah", "Judah, during King Josiah's reign", "About 640 to 609 BC", "Prophecy in poetry"],
+    "Haggai": ["Haggai", "Jews who had returned and needed to finish the temple", "About 520 BC", "Prophecy: four short, dated messages in prose"],
+    "Zechariah": ["Zechariah, a prophet from a priestly family", "Jews rebuilding the temple", "About 520 to 470 BC", "Prophecy, with night visions and messages about the coming king"],
+    "Malachi": ["Malachi, a name that means \"my messenger\"", "Jews in Judah, some time after the temple was rebuilt", "About 440 to 430 BC", "Prophecy, written as questions and answers"],
+    "Matthew": ["The apostle Matthew, a former tax collector, by early tradition", "Chiefly Jewish readers", "Debated: the AD 60s, or after AD 70", "Gospel, built around five long blocks of teaching"],
+    "Mark": ["John Mark, who worked with Peter, by early tradition", "Probably Gentile Christians in Rome", "About AD 60 to 70", "Gospel: short, fast-moving narrative"],
+    "Luke": ["Luke, a physician who traveled with Paul", "Theophilus, and Gentile readers more widely", "Debated: about AD 60 to 90", "Gospel: orderly history drawn from eyewitnesses"],
+    "John": ["The apostle John, by early tradition", "Readers being called to believe that Jesus is the Christ (John 20:31)", "About AD 85 to 110", "Gospel, built around signs and long conversations"],
+    "Acts": ["Luke, continuing his Gospel", "Theophilus, and Gentile readers more widely", "Debated: about AD 62 to 90", "Narrative history, with many speeches"],
+    "Romans": ["Paul", "Christians in Rome, whom he had not yet visited", "About AD 57", "Letter: his fullest explanation of the gospel"],
+    "1 Corinthians": ["Paul", "The church in Corinth", "About AD 53 to 55", "Letter, answering reports and questions one by one"],
+    "2 Corinthians": ["Paul", "The church in Corinth", "About AD 55 to 56", "Letter, one of his most personal"],
+    "Galatians": ["Paul", "Churches in Galatia, in what is now Turkey", "About AD 48 to 56", "Letter, urgent and direct"],
+    "Ephesians": ["Paul, writing from prison", "Christians in Ephesus, and probably churches nearby", "About AD 60 to 62", "Letter: teaching first, then how to live it"],
+    "Philippians": ["Paul, writing from prison", "The church in Philippi", "About AD 60 to 62", "Letter of thanks and joy"],
+    "Colossians": ["Paul, writing from prison", "The church in Colossae", "About AD 60 to 62", "Letter, correcting false teaching about Christ"],
+    "1 Thessalonians": ["Paul", "The church in Thessalonica", "About AD 49 to 51", "Letter of encouragement to new believers"],
+    "2 Thessalonians": ["Paul", "The church in Thessalonica", "About AD 49 to 52", "Letter, clearing up confusion about the Lord's return"],
+    "1 Timothy": ["Paul", "Timothy, a young pastor serving in Ephesus", "About AD 62 to 66", "Pastoral letter on leading a church"],
+    "2 Timothy": ["Paul, in prison and expecting to die", "Timothy", "About AD 64 to 67", "Pastoral letter: a personal farewell"],
+    "Titus": ["Paul", "Titus, who was organizing churches on Crete", "About AD 62 to 64", "Pastoral letter on leading a church"],
+    "Philemon": ["Paul, writing from prison", "Philemon, about his runaway slave Onesimus", "About AD 60 to 62", "A short personal letter"],
+    "Hebrews": ["Unknown. Paul, Barnabas and Apollos have all been suggested.", "Jewish Christians tempted to turn back", "About AD 60 to 70", "A sermon in the form of a letter"],
+    "James": ["James, the brother of Jesus and a leader in Jerusalem", "Jewish Christians scattered abroad", "About AD 40 to 49", "Letter, close in style to wisdom literature"],
+    "1 Peter": ["The apostle Peter", "Christians facing hardship across Asia Minor", "About AD 62 to 65", "Letter of encouragement"],
+    "2 Peter": ["The apostle Peter", "Probably the same churches as his first letter", "About AD 64 to 67", "Letter: a farewell and a warning about false teachers"],
+    "1 John": ["The apostle John, by early tradition", "Believers, probably in churches around Ephesus", "About AD 85 to 95", "Closer to a written sermon than a letter"],
+    "2 John": ["\"The elder,\" traditionally the apostle John", "\"The elect lady and her children,\" probably a church", "About AD 85 to 95", "A very short letter"],
+    "3 John": ["\"The elder,\" traditionally the apostle John", "Gaius, a friend in the faith", "About AD 85 to 95", "A very short personal letter"],
+    "Jude": ["Jude, the brother of James", "Believers, probably Jewish Christians", "About AD 65 to 80", "A short letter of warning, ending in praise"],
+    "Revelation": ["John, traditionally the apostle, writing from the island of Patmos", "Seven churches in Asia Minor, and all believers", "About AD 95 to 96. Some date it to the AD 60s.", "Prophecy in vivid visions and symbols, framed as a letter"]
+  };
+  const planFirstDay = {};
+  PLAN_DAYS.forEach((segs, i) => segs.forEach(s => { if (!planFirstDay[s.b]) planFirstDay[s.b] = i + 1; }));
+  const planNewBooks = day => [...new Set(PLAN_DAYS[day - 1].map(s => s.b))].filter(b => planFirstDay[b] === day);
+
+  function bookIntroHtml(book, open) {
+    const x = BOOK_INTROS[book];
+    if (!x) return '';
+    return `<details class="tracker-card book-intro"${open ? ' open' : ''}><summary>About ${esc(book)}</summary>
+      <dl>${['Written by', 'Written to', 'When', 'Style'].map((k, i) => `<dt>${k}</dt><dd>${esc(x[i])}</dd>`).join('')}</dl>
+      <p class="book-intro-src">Dates are approximate. Checked against <a href="https://www.esv.org/resources/esv-global-study-bible/chart-45-epistles" target="_blank" rel="noopener">ESV Global Study Bible</a>, <a href="https://www.biblegateway.com/blog/2016/02/when-was-each-book-of-the-bible-written/" target="_blank" rel="noopener">Bible Gateway</a> and <a href="https://www.bibleref.com" target="_blank" rel="noopener">BibleRef</a>.</p></details>`;
+  }
+
+  // Everything the reader makes lives in one flat map, each entry carrying the
+  // time it was written so two devices merge entry by entry, newest first:
+  //   P               the plan itself: on, start (a January 1), from (day joined)
+  //   d|2027|60       day finished
+  //   j|2027|60       what stood out
+  //   q|2027|60|id    a question to research
+  // Deletions stay as entries (x: 1), or the other device would bring them back.
+  const planData = load('sj_plan', {});
+  const planDirty = new Set(load('sj_plan_dirty', []));
+  // Which verses of a day have gone by. Stays on the device, like the place.
+  const planSeen = load('sj_plan_seen', {});
+  const planUI = { view: null, day: 1, back: 'home', filter: 'all', editing: false, notesTab: 'verse' };
+
+  function planPut(key, value) {
+    value.t = Date.now();
+    planData[key] = value;
+    planDirty.add(key);
+    const ok = store('sj_plan', JSON.stringify(planData));
+    store('sj_plan_dirty', JSON.stringify([...planDirty]));
+    if (!ok) showToast('This phone is out of storage, so that was not saved', 4000);
+    scheduleCloudSync();
+  }
+  function planMerge(remote, dirty) {
+    if (!remote || typeof remote !== 'object') return;
+    Object.keys(remote).forEach(k => {
+      const r = remote[k];
+      if (!r || typeof r.t !== 'number') return;
+      if (planData[k] && planData[k].t >= r.t) return;
+      planData[k] = r;
+      if (dirty) planDirty.add(k); else planDirty.delete(k);
+    });
+    store('sj_plan', JSON.stringify(planData));
+    store('sj_plan_dirty', JSON.stringify([...planDirty]));
+    updatePlanPill();
+  }
+  function planOutgoing() {
+    const out = {};
+    planDirty.forEach(k => { if (planData[k]) out[k] = planData[k]; });
+    return out;
+  }
+  // Clear only what went out unchanged since.
+  function planSent(sent) {
+    Object.keys(sent).forEach(k => { if (planData[k] && planData[k].t === sent[k].t) planDirty.delete(k); });
+    store('sj_plan_dirty', JSON.stringify([...planDirty]));
+  }
+
+  const planOn = () => !!(planData.P && planData.P.on);
+  const planYear = () => (planData.P ? planData.P.start.slice(0, 4) : String(new Date().getFullYear()));
+  const planKey = (kind, day) => kind + '|' + planYear() + '|' + day;
+  // Whole days between calendar dates, counted in UTC so that the clocks
+  // changing in March cannot make a day 23 hours long and lose it.
+  function planDayFor(date) {
+    const s = planData.P.start.split('-').map(Number);
+    return Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+                     - Date.UTC(s[0], s[1] - 1, s[2])) / 86400000) + 1;
+  }
+  const planToday = () => planDayFor(new Date());                     // below 1 before it starts
+  const planClamp = n => Math.max(1, Math.min(PLAN_LEN, n));
+  function planDate(day) { return addDays(dateFromStr(planData.P ? planData.P.start : planYear() + '-01-01'), day - 1); }
+  function planDateLabel(day, short) {
+    return planDate(day).toLocaleDateString('en-US', short
+      ? { month: 'short', day: 'numeric' } : { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  const planDone = day => { const e = planData[planKey('d', day)]; return !!(e && e.d); };
+  const planJournal = day => { const e = planData[planKey('j', day)]; return e && e.text ? e.text : ''; };
+  function planQuestions(day) {
+    const pre = 'q|' + planYear() + '|' + (day ? day + '|' : '');
+    return Object.keys(planData).filter(k => k.startsWith(pre) && !planData[k].x)
+      .map(k => ({ key: k, day: +k.split('|')[2], id: k.split('|')[3], ...planData[k] }))
+      .sort((a, b) => a.day - b.day || (a.id < b.id ? -1 : 1));
+  }
+  function planDoneCount() { let n = 0; for (let d = 1; d <= PLAN_LEN; d++) if (planDone(d)) n++; return n; }
+  function planMissed() {
+    const out = [];
+    if (!planOn()) return out;
+    const end = Math.min(planToday() - 1, PLAN_LEN);
+    for (let d = planData.P.from || 1; d <= end; d++) if (!planDone(d)) out.push(d);
+    return out;
+  }
+
+  // Joining in December means the plan that starts in January. Joining within
+  // the first two weeks still means starting at Day 1; later than that, the
+  // days before joining are there to read but are not counted as missed.
+  function startPlan() {
+    const now = new Date();
+    const year = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0);
+    const start = year + '-01-01';
+    const n = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / 86400000) + 1;
+    const old = planData.P;
+    const from = old && old.start === start ? old.from : (n > 14 ? n : 1);
+    planPut('P', { on: 1, start, from: from || 1 });
+    updatePlanPill();
+  }
+  function setPlanDone(day, done) {
+    planPut(planKey('d', day), { d: done ? 1 : 0 });
+    updatePlanPill();
+  }
+
+  // ---------- Which verses of a day have gone by ----------
+  const planBytes = day => base64ToBytes(planSeen[planYear() + '|' + day] || '') || new Uint8Array(0);
+  const planBit = (bytes, i) => !!((bytes[i >> 3] || 0) & (1 << (i & 7)));
+
+  // Guided reading counts toward its own day. Ordinary reading counts toward
+  // days that are already due, so opening Genesis from the picker works too,
+  // but reading Romans in June does not quietly finish a day in December.
+  function planMarkSeen(lo, hi) {
+    if (!planOn()) return;
+    const today = planToday();
+    const touched = {};
+    for (let i = lo; i <= hi; i++) {
+      const v = state.verses[i];
+      if (!v) continue;
+      const b = bookOf(v);
+      const day = planChapterDay[b + ':' + v.c];
+      if (!day || (day !== planFeedDay && day > today)) continue;
+      const chs = PLAN_CHAPTERS[day - 1];
+      let bytes = touched[day];
+      if (!bytes) {
+        bytes = new Uint8Array(Math.ceil(chs.total / 8));
+        bytes.set(planBytes(day).slice(0, bytes.length));
+        bytes.changed = false;
+        touched[day] = bytes;
+      }
+      const bit = chs.find(x => x.b === b && x.c === v.c).at + v.v - 1;
+      if (!planBit(bytes, bit)) { bytes[bit >> 3] |= 1 << (bit & 7); bytes.changed = true; }
+    }
+    let wrote = false;
+    Object.keys(touched).forEach(d => {
+      const bytes = touched[d], day = +d;
+      if (!bytes.changed) return;
+      planSeen[planYear() + '|' + day] = bytesToBase64(bytes);
+      wrote = true;
+      if (!planDone(day) && planUnseen(day) < 0) {
+        setPlanDone(day, true);
+        showToast('Day ' + day + ' complete', 2400);
+      }
+    });
+    if (wrote) store('sj_plan_seen', JSON.stringify(planSeen));
+  }
+  // The first verse of a day not yet seen, or -1 when all of it has been.
+  function planUnseen(day) {
+    const bytes = planBytes(day), total = PLAN_CHAPTERS[day - 1].total;
+    for (let i = 0; i < total; i++) if (!planBit(bytes, i)) return i;
+    return -1;
+  }
+  function planChapterSeen(day, ch) {
+    const bytes = planBytes(day);
+    for (let i = 0; i < ch.n; i++) if (!planBit(bytes, ch.at + i)) return false;
+    return true;
+  }
+  const planStarted = day => planBytes(day).some(x => x);
+
+  // ---------- Guided reading ----------
+  // The feed holds only the day's chapters, across books when the day does.
+  // `at` opens on a given verse; without it, wherever the day was left.
+  function openPlanFeed(day, at, opts) {
+    const quiet = !!(opts && opts.quiet);
+    const chs = PLAN_CHAPTERS[day - 1];
+    const books = [...new Set(chs.map(x => x.b))];
+    const token = planFeedToken = {};
+    let left = books.length;
+    const startedIn = state.verses;
+    books.forEach(book => ensureBookLoaded(book, () => {
+      if (--left || token !== planFeedToken) return;
+      // Behind the opening screen: if they have already moved, leave them be.
+      if (quiet && (state.verses !== startedIn || feed.scrollTop > 0)) return;
+      if (!(opts && opts.keepTrail)) clearRefTrail();
+      suspendRead();
+      const verses = [];
+      chs.forEach(x => BOOK_VERSES[x.b].forEach(v => { if (v.c === x.c) verses.push(Object.assign({ b: x.b }, v)); }));
+      let idx = 0;
+      if (at) idx = verses.findIndex(v => v.b === at.b && v.c === at.c && v.v === at.v);
+      else {
+        const u = planUnseen(day);
+        if (u > 0) {
+          const ch = chs.filter(x => x.at <= u).pop();
+          idx = verses.findIndex(v => v.b === ch.b && v.c === ch.c && v.v === u - ch.at + 1);
+        }
+      }
+      idx = Math.max(0, idx);
+      planFeedDay = day;
+      state.verses = verses;
+      state.book = verses[0].b;
+      state.chapter = verses[0].c;
+      lastSeenChapter = verses[0].c;
+      lastSeenBook = verses[0].b;
+      renderFeed();
+      feed.scrollTop = 0;
+      updatePlanPill();
+      setTimeout(() => {
+        if (state.verses !== verses) return;
+        lastSeenChapter = verses[idx].c;
+        lastSeenBook = verses[idx].b;
+        feed.scrollTo({ top: idx * feed.clientHeight, behavior: 'auto' });
+        loadVisibleText();
+        updateChapterLabel();
+      }, 30);
+      setTimeout(() => {
+        if (state.verses !== verses) return;
+        buildTicks(); updateThumbFromScroll(); positionBounds(); refreshRailState(); resumeRead(); planCheckEnd();
+      }, 70);
+    }, { quiet }));
+  }
+  let planFeedToken = null;
+  function readPlanDay(day, at) { hideHomePage(); openPlanFeed(day, at); }
+
+  // The page after the last verse is drawn when it is reached, since the
+  // verse before it is often the one that finishes the day.
+  function planEndPage() {
+    const el = document.createElement('div');
+    el.className = 'plan-end';
+    el.id = 'plan-end';
+    return el;
+  }
+  function planCheckEnd() {
+    const h = feed.clientHeight;
+    const atEnd = !!planFeedDay && h > 0 && Math.round(feed.scrollTop / h) >= state.verses.length;
+    document.getElementById('app').classList.toggle('plan-at-end', atEnd);
+    if (atEnd) drawPlanEnd();
+  }
+  function drawPlanEnd() {
+    const el = document.getElementById('plan-end');
+    if (!el) return;
+    const day = planFeedDay, done = planDone(day);
+    const later = !done && planUnseen(day) >= 0;
+    el.innerHTML = `<div class="plan-kick">${esc(planLabel(day))}</div>
+      <h2>${done ? 'Day ' + day + ' complete' : 'End of Day ' + day}</h2>
+      <p>${done ? 'Pick up the book and read the recap for Day ' + day + '.'
+        : (later ? 'Some verses were skipped along the way, so this day is not checked off yet.' : 'Mark the day complete when you are ready.')}</p>
+      ${done ? '' : '<button class="plan-btn main" id="pe-done">Mark Day ' + day + ' complete</button>'}
+      ${later ? '<button class="plan-btn" id="pe-skip">Go to the first skipped verse</button>' : ''}
+      <button class="plan-btn${done ? ' main' : ''}" id="pe-journal">Write in your journal</button>`;
+    const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+    on('pe-done', () => { setPlanDone(day, true); drawPlanEnd(); });
+    on('pe-skip', () => openPlanFeed(day));
+    on('pe-journal', () => {
+      openPlanDay(day, 'home');
+      const j = document.getElementById('plan-journal');
+      if (j) j.scrollIntoView({ block: 'center' });
+    });
+  }
+
+  function updatePlanPill() {
+    const pill = document.getElementById('plan-pill');
+    const show = planOn() && (planFeedDay || planToday() <= PLAN_LEN);
+    pill.classList.toggle('show', !!show);
+    if (!show) return;
+    const day = planFeedDay || planClamp(planToday());
+    pill.textContent = 'Day ' + day;
+    pill.setAttribute('aria-label', planFeedDay ? 'Open the page for Day ' + day : 'Read Day ' + day);
+    pill.classList.toggle('on', !!planFeedDay);
+    pill.classList.toggle('done', planDone(day));
+  }
+  document.getElementById('plan-pill').onclick = () => {
+    const day = planFeedDay || planClamp(planToday());
+    if (planFeedDay || planDone(day)) openPlanDay(day, 'home');
+    else openPlanFeed(day);
+  };
+
+  // ---------- Verse links inside what the reader writes ----------
+  // Stricter than search: a whole book name or a known short form, never a
+  // guess from a prefix, or "there is 1" would link to Isaiah.
+  const PLAN_REF_BOOKS = (() => {
+    const map = { psalm: 'Psalms', songofsongs: 'Song of Solomon', '1ch': '1 Chronicles', '2ch': '2 Chronicles',
+                  '1th': '1 Thessalonians', '2th': '2 Thessalonians', jud: 'Judges', ecc: 'Ecclesiastes', zec: 'Zechariah',
+                  exo: 'Exodus', '1john': '1 John', hab: 'Habakkuk', tit: 'Titus', ob: 'Obadiah', lk: 'Luke' };
+    Object.keys(BOOK_ABBREV).forEach(k => { map[k] = BOOK_ABBREV[k]; });
+    BOOKS_66.forEach(b => { map[b.toLowerCase().replace(/\s/g, '')] = b; });
+    return map;
+  })();
+  function planRef(name, c, v) {
+    const book = PLAN_REF_BOOKS[name.toLowerCase().replace(/[\s.]/g, '')];
+    if (!book) return null;
+    const counts = CHAPTER_COUNTS[book];
+    let ch = +c, vs = v ? +v : 1;
+    if (!v && counts.length === 1 && ch > 1) { vs = ch; ch = 1; }
+    return counts[ch - 1] >= vs && vs >= 1 ? { b: book, c: ch, v: vs } : null;
+  }
+  const refButton = (r, label) =>
+    `<button type="button" class="plan-ref" data-b="${r.b}" data-c="${r.c}" data-v="${r.v}">${esc(label)}</button>`;
+  function linkRefs(text) {
+    const re = /((?:[1-3]\s?)?(?:Song of (?:Solomon|Songs)|[A-Za-z]+))\.?\s?(\d{1,3})(?:\s?:\s?(\d{1,3}))?(?:\s?[-\u2013]\s?\d{1,3}(?::\d{1,3})?)?/gi;
+    let out = '', at = 0, m;
+    while ((m = re.exec(text))) {
+      const before = m.index ? text[m.index - 1] : ' ';
+      let name = m[1], start = m.index;
+      let r = /[A-Za-z0-9]/.test(before) ? null : planRef(name, m[2], m[3]);
+      // "Day 1 John 3:16" and "in 2 Romans 5": try again without the digit.
+      if (!r && /^[1-3]/.test(name)) {
+        const bare = name.replace(/^[1-3]\s?/, '');
+        r = planRef(bare, m[2], m[3]);
+        if (r) { start += name.length - bare.length; name = bare; }
+      }
+      // A bare "mark 5" or "job 3" in a sentence is more likely a word.
+      if (r && !m[3] && !/^(?:[1-3]\s?)?[A-Z]/.test(name)) r = null;
+      if (!r) { re.lastIndex = m.index + m[1].length; continue; }
+      const label = text.slice(start, m.index + m[0].length);
+      out += esc(text.slice(at, start)) + refButton(r, label);
+      at = start + label.length;
+    }
+    return out + esc(text.slice(at));
+  }
+  // Following a link leaves the page you were reading, so the return button
+  // offers that page rather than a verse.
+  function wireRefs(root, label, back) {
+    root.querySelectorAll('.plan-ref, [data-open-verse]').forEach(el => {
+      el.onclick = e => {
+        e.stopPropagation();
+        planFollow(el.dataset.b, +el.dataset.c, +el.dataset.v, label, back);
+      };
+    });
+  }
+  function planFollow(b, c, v, label, back) {
+    refTrail.length = 0;
+    refTrail.push({ label, open: back });
+    updateReturnPill();
+    hideHomePage();
+    switchToBook(b, c, v, { keepTrail: true });
+  }
+
+  // ---------- Pages ----------
+  function planPage(view, title, tray) {
+    homeIsOpen = false;
+    clearMode = false;
+    planUI.view = view;
+    setTrayActive(tray || 'home');
+    setHomeTitle(title);
+    showHomePage();
+    return document.getElementById('home-content');
+  }
+  const planTop = () => { document.getElementById('home-page').scrollTop = 0; };
+
+  function planGoBack() {
+    const b = planUI.back;
+    if (b === 'schedule') openPlanSchedule();
+    else if (b === 'notes') openNotesBrowser();
+    else { openHome(); planTop(); }
+  }
+  const PLAN_BACK_LABEL = { home: 'Back to home', schedule: 'Back to schedule', notes: 'Back to notes' };
+
+  function questionHtml(q, withDay) {
+    const r = q.ref ? planRef(q.ref.b, q.ref.c, q.ref.v) : null;
+    return `<div class="plan-q${q.done ? ' answered' : ''}">
+      <button class="plan-check${q.done ? ' on' : ''}" data-qdone="${esc(q.key)}" aria-label="${q.done ? 'Mark as still open' : 'Mark as answered'}">${q.done ? '\u2713' : ''}</button>
+      <div class="plan-text">${linkRefs(q.text)}${r || withDay ? '<span class="plan-q-meta">'
+        + (r ? refButton(r, r.b === 'Psalms' ? 'Psalm ' + r.c + ':' + r.v : r.b + ' ' + r.c + ':' + r.v) : '')
+        + (withDay ? (r ? ' \u00b7 ' : '') + `<button type="button" class="plan-ref" data-goday="${q.day}">Day ${q.day}</button>` : '') + '</span>' : ''}</div>
+      <button class="plan-x" data-qdel="${esc(q.key)}" aria-label="Delete question">&times;</button></div>`;
+  }
+  function wireQuestions(root, rerender) {
+    root.querySelectorAll('[data-qdone]').forEach(b => { b.onclick = () => {
+      const q = planData[b.dataset.qdone];
+      planPut(b.dataset.qdone, Object.assign({}, q, { done: q.done ? 0 : 1 }));
+      rerender();
+    }; });
+    root.querySelectorAll('[data-qdel]').forEach(b => { b.onclick = () =>
+      askConfirm('Delete this question?', 'This cannot be undone.', () => { planPut(b.dataset.qdel, { x: 1 }); rerender(); }); });
+  }
+  function addQuestion(day, text, ref) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const q = { text, done: 0 };
+    if (ref) q.ref = ref;
+    planPut(planKey('q', day) + '|' + id, q);
+  }
+
+  const planDrafts = load('sj_plan_draft', {});
+  function setDraft(key, value) {
+    if (value) planDrafts[key] = value; else delete planDrafts[key];
+    store('sj_plan_draft', JSON.stringify(planDrafts));
+  }
+
+  function planVerseRows(day) {
+    const inDay = {};
+    PLAN_CHAPTERS[day - 1].forEach((x, i) => { inDay[x.b + ':' + x.c] = i; });
+    const chapterOf = key => key.slice(0, key.lastIndexOf(':'));
+    const rows = {};
+    Object.keys(notes).forEach(k => {
+      if (!(chapterOf(k) in inDay)) return;
+      const e = getNoteEntry(k);
+      if (e) rows[e.startKey] = { note: e.text, span: e.span, order: inDay[chapterOf(k)] };
+    });
+    Object.keys(saved).forEach(k => {
+      if (!(chapterOf(k) in inDay)) return;
+      rows[k] = rows[k] || { order: inDay[chapterOf(k)] };
+      rows[k].saved = true;
+    });
+    return Object.keys(rows).map(k => {
+      const p = k.split(':');
+      return Object.assign(rows[k], { b: p[0], c: +p[1], v: +p[2] });
+    }).sort((a, b) => a.order - b.order || a.c - b.c || a.v - b.v);
+  }
+
+  function openPlanDay(day, back) {
+    if (back) planUI.back = back;
+    if (planUI.view !== 'day' || planUI.day !== day) planUI.editing = false;
+    planUI.day = day;
+    renderPlanDay();
+    planTop();
+  }
+
+  function renderPlanDay() {
+    const day = planUI.day;
+    const drawer = planPage('day', 'Day ' + day, planUI.back === 'notes' ? 'notes' : 'home');
+    const done = planDone(day), started = planStarted(day);
+    const today = planToday();
+    const text = planJournal(day);
+    const editing = planUI.editing || !text;
+    const rows = planVerseRows(day);
+    const when = day === today ? 'Today, ' + planDateLabel(day, true) : planDateLabel(day);
+    const dk = planKey('q', day), draft = planDrafts[dk] || '', draftRef = planDrafts[dk + '|ref'] || '';
+    drawer.innerHTML = `<button class="back-btn" id="pd-back">\u2039 ${PLAN_BACK_LABEL[planUI.back]}</button>
+      <div class="devo-weeknav">
+        <button id="pd-prev" aria-label="Previous day" ${day === 1 ? 'disabled' : ''}>\u2039</button>
+        <div class="devo-weekmid"><div class="devo-weeklabel">Day ${day} of ${PLAN_LEN}</div><div class="devo-weekdates">${when}</div></div>
+        <button id="pd-next" aria-label="Next day" ${day === PLAN_LEN ? 'disabled' : ''}>\u203a</button>
+      </div>
+      ${planNewBooks(day).map(b => bookIntroHtml(b, true)).join('')}
+      <div class="tracker-card">
+        <p class="plan-card-h">Reading</p>
+        ${PLAN_CHAPTERS[day - 1].map((x, i) =>
+          `<button class="plan-ch" data-ch="${i}"><span>${esc(chapterName(x.b, x.c))}</span><span>${done || planChapterSeen(day, x) ? '\u2713 Read' : '\u203a'}</span></button>`).join('')}
+        <div class="plan-btns">
+          <button class="plan-btn${done ? '' : ' main'}" id="pd-read">${done ? 'Read again' : (started ? 'Continue reading' : 'Start reading')}</button>
+          <button class="plan-btn${done ? ' is-done' : ''}" id="pd-done">${done ? '\u2713 Complete' : 'Mark complete'}</button>
+        </div>
+        ${done ? `<p class="plan-sub">Next, read the recap for Day ${day} in the book.</p>` : ''}
+      </div>
+      ${[...new Set(PLAN_DAYS[day - 1].map(s => s.b))].filter(b => planFirstDay[b] !== day).map(b => bookIntroHtml(b, false)).join('')}
+      <div class="tracker-card" id="plan-journal">
+        <p class="plan-card-h">What stood out</p>
+        ${editing
+          ? `<textarea class="plan-ta" id="pd-text" placeholder="Anything meaningful or encouraging. A verse like Romans 5:17 becomes a link.">${esc(text)}</textarea>
+             <button class="plan-btn main" id="pd-save" style="margin-top:8px;">Save</button>`
+          : `<div class="plan-text">${linkRefs(text)}</div><button class="plan-btn" id="pd-edit" style="margin-top:12px;">Edit</button>`}
+      </div>
+      <div class="tracker-card">
+        <p class="plan-card-h">Questions to research</p>
+        ${planQuestions(day).map(q => questionHtml(q)).join('')}
+        <textarea class="plan-ta short" id="pd-q" placeholder="Something that confused you" style="margin-top:8px;">${esc(draft)}</textarea>
+        <input class="plan-in" id="pd-qref" placeholder="Verse (optional), like Genesis 3:15" autocomplete="off">
+        <button class="plan-btn" id="pd-qadd" style="margin-top:8px;">Add question</button>
+      </div>
+      <div class="tracker-card">
+        <p class="plan-card-h">Verse notes and saved verses</p>
+        ${rows.length ? rows.map(r => {
+          const vt = verseTextFor({ book: r.b, c: r.c, v: r.v });
+          return `<div class="search-result" data-open-verse data-b="${r.b}" data-c="${r.c}" data-v="${r.v}">
+            <div class="sr-ref">${r.b === 'Psalms' ? 'Psalm' : r.b} ${r.c}:${r.v}${r.saved ? ' \u00b7 Saved' : ''}</div>
+            <div class="sr-text">${r.note ? esc(r.note) : (vt ? esc(vt) : 'Open this verse')}</div></div>`;
+        }).join('') : '<p class="plan-sub" style="margin:0;">Notes you write and verses you save in these chapters show up here.</p>'}
+      </div>`;
+    const q = id => document.getElementById(id);
+    q('pd-qref').value = draftRef;
+    q('pd-back').onclick = planGoBack;
+    q('pd-prev').onclick = () => openPlanDay(day - 1);
+    q('pd-next').onclick = () => openPlanDay(day + 1);
+    q('pd-read').onclick = () => readPlanDay(day, done ? { b: PLAN_CHAPTERS[day - 1][0].b, c: PLAN_CHAPTERS[day - 1][0].c, v: 1 } : null);
+    q('pd-done').onclick = () => { setPlanDone(day, !done); renderPlanDay(); };
+    drawer.querySelectorAll('[data-ch]').forEach(b => { b.onclick = () => {
+      const x = PLAN_CHAPTERS[day - 1][+b.dataset.ch];
+      readPlanDay(day, { b: x.b, c: x.c, v: 1 });
+    }; });
+    if (editing) {
+      const ta = q('pd-text');
+      // Kept as it is typed, so a call or a dead battery costs nothing. Save
+      // only turns the box into text with its links.
+      ta.oninput = () => planPut(planKey('j', day), { text: ta.value });
+      q('pd-save').onclick = () => {
+        const val = ta.value.trim();
+        if (!val && !planJournal(day)) { showToast('Write something first'); return; }
+        planPut(planKey('j', day), { text: val });
+        planUI.editing = false;
+        renderPlanDay();
+        showToast('Journal saved');
+      };
+    } else {
+      q('pd-edit').onclick = () => { planUI.editing = true; renderPlanDay(); const t = q('pd-text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); };
+    }
+    q('pd-q').oninput = e => setDraft(dk, e.target.value);
+    q('pd-qref').oninput = e => setDraft(dk + '|ref', e.target.value);
+    q('pd-qadd').onclick = () => {
+      const val = q('pd-q').value.trim(), rv = q('pd-qref').value.trim();
+      if (!val) { showToast('Write the question first'); return; }
+      let ref = null;
+      if (rv) {
+        const hit = resolveReference(rv.replace(/\s*[-\u2013]\s*\d+$/, ''));
+        const m = rv.match(/^(.*?)\s*(\d+)(?:\s*:\s*(\d+))?/);
+        ref = (m && planRef(m[1], m[2], m[3])) || (hit && { b: hit.book, c: hit.c, v: hit.v });
+        if (!ref) { showToast('That verse was not found. Try a form like Genesis 3:15.', 3200); return; }
+      }
+      addQuestion(day, val, ref);
+      setDraft(dk, ''); setDraft(dk + '|ref', '');
+      renderPlanDay();
+      showToast('Question added');
+    };
+    wireQuestions(drawer, renderPlanDay);
+    wireRefs(drawer, 'Day ' + day, () => openPlanDay(day));
+  }
+
+  function openPlanSchedule(filter) {
+    if (filter) planUI.filter = filter;
+    renderPlanSchedule();
+    const today = document.querySelector('#home-content .plan-row.today');
+    if (today && planUI.filter === 'all' && planToday() > 4) today.scrollIntoView({ block: 'center' });
+    else planTop();
+  }
+  function renderPlanSchedule() {
+    const drawer = planPage('schedule', 'The Bible Recap');
+    const today = planToday(), f = planUI.filter;
+    const missed = planMissed();
+    const asked = new Set(planQuestions().map(q => q.day));
+    const wrote = d => !!planJournal(d) || asked.has(d);
+    const days = [];
+    for (let d = 1; d <= PLAN_LEN; d++) {
+      if (f === 'missed' ? missed.includes(d) : (f === 'written' ? wrote(d) : true)) days.push(d);
+    }
+    let month = '';
+    const pen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Has journal entries"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    drawer.innerHTML = `<button class="back-btn" id="ps-back">\u2039 Back to home</button>
+      <div class="plan-seg">${[['all', 'All days'], ['missed', 'Missed (' + missed.length + ')'], ['written', 'Written']].map(x =>
+        `<button data-f="${x[0]}" class="${f === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+      ${days.length ? '' : `<p class="study-body" style="text-align:center;">${f === 'missed' ? 'You are all caught up.' : 'Days you write about will be listed here.'}</p>`}
+      ${days.map(d => {
+        const m = planDate(d).toLocaleDateString('en-US', { month: 'long' });
+        const head = m === month ? '' : `<p class="book-section">${m}</p>`;
+        month = m;
+        return head + `<button class="plan-row${d === today ? ' today' : ''}" data-day="${d}">
+          <span class="pr-n">Day ${d}<small>${planDateLabel(d, true)}</small></span><span class="pr-t">${esc(planLabel(d))}</span>
+          <span class="pr-i">${wrote(d) ? pen : ''}${planDone(d) ? '\u2713' : ''}</span></button>`;
+      }).join('')}
+      <p class="devo-notice">Reading plan by The Bible Recap, <a href="https://www.thebiblerecap.com" target="_blank" rel="noopener" style="color:inherit;">thebiblerecap.com</a></p>
+      <button class="clear-toggle" id="ps-stop">Stop the plan</button>`;
+    document.getElementById('ps-back').onclick = () => { openHome(); planTop(); };
+    drawer.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => openPlanSchedule(b.dataset.f); });
+    drawer.querySelectorAll('[data-day]').forEach(b => { b.onclick = () => openPlanDay(+b.dataset.day, 'schedule'); });
+    document.getElementById('ps-stop').onclick = () => askConfirm('Stop the plan?',
+      'It will leave Home and the reading screen. Your finished days and journal are kept, and starting again brings them back.', () => {
+        planPut('P', Object.assign({}, planData.P, { on: 0 }));
+        if (planFeedDay) { const v = state.verses[currentIndex()]; switchToBook(bookOf(v), v.c, v.v); }
+        updatePlanPill();
+        openHome(); planTop();
+      }, 'Stop');
+  }
+
+  // ---------- The card on Home ----------
+  function planHomeHtml() {
+    const today = planOn() ? planToday() : 0;
+    if (!planOn() || today > PLAN_LEN) {
+      const again = planOn();
+      return `<div class="tracker-card plan-today"><div class="plan-kick">The Bible Recap</div>
+        <p class="plan-reading">${again ? 'The ' + planYear() + ' plan has ended' : 'The whole Bible in a year'}</p>
+        <p class="plan-sub">${again ? 'You finished ' + planDoneCount() + ' of ' + PLAN_LEN + ' days. Your journal is in Notes.'
+          : 'A daily reading in the order it happened, to go with the book. Day 1 is January 1.'}</p>
+        <button class="plan-btn main" id="ph-start" style="margin-top:14px;">Start the plan</button></div>`;
+    }
+    const early = today < 1, day = planClamp(today), done = planDone(day);
+    const missed = planMissed().length, count = planDoneCount();
+    return `<div class="tracker-card plan-today">
+      <div class="plan-kick">The Bible Recap \u00b7 Day ${day}${early ? ' is ' + planDateLabel(1) : ''}</div>
+      <p class="plan-reading">${esc(planLabel(day))}</p>
+      ${planNewBooks(day).length ? `<p class="plan-sub">Starting ${esc(planNewBooks(day).join(' and '))}. <button type="button" class="plan-ref" id="ph-intro">Who wrote it and when</button></p>` : ''}
+      <div class="plan-bar"><div class="plan-fill" style="width:${(count / PLAN_LEN) * 100}%;"></div></div>
+      <p class="plan-count">${count} of ${PLAN_LEN} days complete</p>
+      <div class="plan-btns">
+        <button class="plan-btn${done ? ' is-done' : ' main'}" id="ph-read">${done ? '\u2713 Read' : (planStarted(day) ? 'Continue reading' : (early ? 'Read ahead' : 'Start reading'))}</button>
+        <button class="plan-btn" id="ph-day">Journal</button>
+      </div>
+      <div class="plan-links"><button id="ph-all">Full schedule</button>${missed
+        ? `<button id="ph-missed">${missed} missed ${missed === 1 ? 'day' : 'days'}</button>` : ''}</div></div>`;
+  }
+  function wirePlanHome() {
+    const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+    on('ph-start', () => { startPlan(); openHome(); showToast(planToday() < 1 ? 'You are set for January 1' : 'Plan started'); });
+    if (!planOn()) return;
+    const day = planClamp(planToday());
+    on('ph-read', () => { if (planDone(day)) openPlanDay(day, 'home'); else readPlanDay(day); });
+    on('ph-intro', () => openPlanDay(day, 'home'));
+    on('ph-day', () => openPlanDay(day, 'home'));
+    on('ph-all', () => openPlanSchedule('all'));
+    on('ph-missed', () => openPlanSchedule('missed'));
+  }
+
+  // ---------- Inside the Notes tab ----------
+  const planHasWriting = () => Object.keys(planData).some(k => k[0] === 'j' || k[0] === 'q');
+  function planNotesTabs() {
+    if (!planOn() && !planHasWriting()) { planUI.notesTab = 'verse'; return ''; }
+    const open = planQuestions().filter(q => !q.done).length;
+    return `<div class="plan-seg">${[['verse', 'Verse notes'], ['journal', 'Bible Recap'], ['questions', 'Questions' + (open ? ' (' + open + ')' : '')]].map(x =>
+      `<button data-ntab="${x[0]}" class="${planUI.notesTab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>`;
+  }
+  function wirePlanNotesTabs(root) {
+    root.querySelectorAll('[data-ntab]').forEach(b => { b.onclick = () => { planUI.notesTab = b.dataset.ntab; openNotesBrowser(); planTop(); }; });
+  }
+  function renderPlanNotes() {
+    const drawer = planPage('notes', 'Notes', 'notes');
+    const qs = planQuestions();
+    let html = `<button class="back-btn" id="pn-back">\u2039 Back to home</button>` + planNotesTabs();
+    if (planUI.notesTab === 'journal') {
+      const byDay = {};
+      qs.forEach(q => { (byDay[q.day] = byDay[q.day] || []).push(q); });
+      const days = [];
+      for (let d = PLAN_LEN; d >= 1; d--) if (planJournal(d) || byDay[d]) days.push(d);
+      html += days.length ? days.map(d => `<div class="plan-entry">
+        <button type="button" class="plan-ref" data-goday="${d}">Day ${d}: ${esc(planLabel(d))}</button>
+        ${planJournal(d) ? `<div class="plan-text">${linkRefs(planJournal(d))}</div>` : ''}
+        ${byDay[d] ? `<p class="plan-sub">${byDay[d].length} ${byDay[d].length === 1 ? 'question' : 'questions'}</p>` : ''}</div>`).join('')
+        : '<p class="study-body" style="text-align:center;">Nothing written yet. Tap Journal on the Home card to write about a day.</p>';
+    } else {
+      const open = qs.filter(q => !q.done), closed = qs.filter(q => q.done);
+      if (!qs.length) html += '<p class="study-body" style="text-align:center;">No questions yet. Add one from any day, or from the note icon on a verse.</p>';
+      else if (!open.length) html += '<p class="study-body" style="text-align:center;">Every question has been answered.</p>';
+      html += open.map(q => questionHtml(q, true)).join('');
+      if (closed.length) html += '<p class="book-section">Answered</p>' + closed.map(q => questionHtml(q, true)).join('');
+    }
+    drawer.innerHTML = html;
+    document.getElementById('pn-back').onclick = () => { openHome(); planTop(); };
+    wirePlanNotesTabs(drawer);
+    wireQuestions(drawer, renderPlanNotes);
+    const tab = planUI.notesTab;
+    wireRefs(drawer, 'notes', () => { planUI.notesTab = tab; showHomePage(); openNotesBrowser(); });
+    drawer.querySelectorAll('[data-goday]').forEach(b => { b.onclick = () => openPlanDay(+b.dataset.goday, 'notes'); });
+  }
+
+  // ---------- From a verse into the journal ----------
+  function planNoteTarget() { return planFeedDay || planClamp(planToday()); }
+  function refreshNotePlanRow() {
+    document.getElementById('note-plan-row').classList.toggle('show', planOn());
+    if (planOn()) document.getElementById('note-to-journal').textContent = 'Add to Day ' + planNoteTarget() + ' journal';
+  }
+  // What is in the box goes along, unless it is only the note already saved.
+  function planFromNote() {
+    const p = document.getElementById('note-textarea').dataset.key.split(':');
+    const existing = getNoteEntry(p.join(':'));
+    const typed = document.getElementById('note-textarea').value.trim();
+    const start = +p[2];
+    const end = Math.min(start + noteEditState.span - 1, CHAPTER_COUNTS[p[0]][+p[1] - 1]);
+    return { b: p[0], c: +p[1], v: start,
+             label: (p[0] === 'Psalms' ? 'Psalm' : p[0]) + ' ' + p[1] + ':' + start + (end > start ? '-' + end : ''),
+             text: existing && existing.text === typed ? '' : typed };
+  }
+  document.getElementById('note-to-journal').onclick = () => {
+    const n = planFromNote(), day = planNoteTarget(), old = planJournal(day);
+    planPut(planKey('j', day), { text: (old ? old + '\n' : '') + n.label + (n.text ? ': ' + n.text : '') });
+    closeDrawer('note-overlay');
+    showToast('Added to Day ' + day + ' journal');
+  };
+  document.getElementById('note-to-question').onclick = () => {
+    const n = planFromNote(), day = planNoteTarget();
+    if (!n.text) { showToast('Type your question in the box first'); return; }
+    addQuestion(day, n.text, { b: n.b, c: n.c, v: n.v });
+    closeDrawer('note-overlay');
+    showToast('Question added to Day ' + day);
+  };
+
+  // A sync that lands while one of these pages is open redraws it, but never
+  // out from under someone typing.
+  function refreshPlanPage() {
+    const page = document.getElementById('home-page');
+    const el = document.activeElement;
+    if (!page.classList.contains('open') || (el && /^(TEXTAREA|INPUT)$/.test(el.tagName))) return;
+    if (document.getElementById('pd-back')) renderPlanDay();
+    else if (document.getElementById('ps-back')) renderPlanSchedule();
+    else if (document.getElementById('pn-back')) renderPlanNotes();
+  }
+  // Left open overnight, the pill and the card would still name yesterday.
+  let planShownOn = todayStr();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || todayStr() === planShownOn) return;
+    planShownOn = todayStr();
+    updatePlanPill();
+    refreshHomeIfOpen();
+  });
+  function planExportLines() {
+    const out = [];
+    for (let d = 1; d <= PLAN_LEN; d++) {
+      const j = planJournal(d), qs = planQuestions(d);
+      if (!j && !qs.length) continue;
+      out.push('Day ' + d + ': ' + planLabel(d), '');
+      if (j) j.split('\n').forEach(l => out.push('  ' + l));
+      qs.forEach(q => out.push('  ' + (q.done ? '[answered] ' : '[question] ') + q.text
+        + (q.ref ? ' (' + q.ref.b + ' ' + q.ref.c + ':' + q.ref.v + ')' : '')));
+      out.push('', '----------------------------------------', '');
+    }
+    return out;
+  }
+
   // ---------- Init ----------
+  updatePlanPill();
   renderFeed();
   restorePlace();
   setTimeout(() => { updateThumbFromScroll(); positionBounds(); refreshRailState(); }, 100);
