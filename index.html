@@ -1209,7 +1209,16 @@
   // survivable; losing the app is not.
   function store(key, value) {
     try { localStorage.setItem(key, value); return true; }
-    catch (e) { return false; }
+    catch (e) {
+      // Out of room. Cached NIV and NLT text can be fetched again; a reading
+      // day or a note cannot, so the cache is what gives way.
+      if (key === 'sj_livecache') return false;
+      try {
+        localStorage.removeItem('sj_livecache');
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e2) { return false; }
+    }
   }
   function loadRaw(key, fallback) {
     try {
@@ -1381,11 +1390,12 @@
   const saved = load('sj_saved', {});
   const notes = load('sj_notes', {});
   // Family Devotion check-offs: { 'quarter|YYYY-MM-DD': { d: 0|1, t: ms } }.
+  // `on` is the day or days the box was ticked, which is what the streak uses.
   const devoChecks = load('sj_devo_checks', {});
-  // Days changed on this device since the last successful sync. Only these
-  // are sent, so a phone holding an older copy cannot overwrite a newer
-  // check mark made on another phone.
-  const devoDirty = new Set();
+  // When each chapter's progress was last cleared: { 'Genesis:4': ms }. The
+  // reading record only ever adds, so without this another device's copy
+  // would put a cleared chapter straight back.
+  const cleared = load('sj_cleared', {});
   let devoOpen = false;
 
   // Sync merges the cloud copy into the local one, which can add but never
@@ -1454,6 +1464,18 @@
           if (raw && raw.ref === key) delete notes[nk];
         });
       }
+    });
+  }
+
+  // A verse inside a longer note points at the verse the note starts on, and
+  // both carry the same time. A pointer whose note has gone, or was rewritten
+  // over a different range, is left over from an older copy.
+  function pruneNoteRefs() {
+    Object.keys(notes).forEach(k => {
+      const n = notes[k];
+      if (!n || !n.ref) return;
+      const start = notes[n.ref];
+      if (!start || start.ref || noteTime(start) !== noteTime(n)) delete notes[k];
     });
   }
 
@@ -1576,29 +1598,152 @@
     return firebase.firestore().collection('users').doc(currentUser.uid);
   }
 
+  // Every sync reads the cloud copy, combines it with this device's, and
+  // writes the result back, all in one transaction. It used to write what this
+  // device had without looking, so a phone left open with an older copy put an
+  // edited note, a day read and a chapter's progress back to how it
+  // remembered them. In a transaction, if another device writes in between,
+  // Firestore runs the whole thing again on the newer copy.
+  let syncing = null;
+  let syncAgain = false;
+  let syncRetryTimer = null;
+  let syncRetryDelay = 15000;
+  let lastSyncAt = 0;
+
   function scheduleCloudSync() {
     if (!currentUser) return;
     clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(() => {
-      const devotion = {};
-      devoDirty.forEach(k => { if (devoChecks[k]) devotion[k] = devoChecks[k]; });
-      const plan = planOutgoing();
-      cloudDocRef().set({
-        // readDates carries the streak. It was left out here and only written
-        // at sign-in, so a streak built on one device never reached another.
-        saved, notes, readBits: encodeRead(readVerses), openDates, readDates,
-        devotion, plan, deleted: tombstones, updatedAt: Date.now()
-      }, { merge: true }).then(() => {
-        // Clear only what went out unchanged; a day toggled again while this
-        // write was in flight stays queued for the next one.
-        Object.keys(devotion).forEach(k => {
-          if (devoChecks[k] && devoChecks[k].t === devotion[k].t) devoDirty.delete(k);
-        });
-        planSent(plan);
-        noteSyncOk();
-      }).catch(reportSyncError);
-    }, 1200);
+    cloudSyncTimer = setTimeout(syncNow, 1200);
   }
+
+  function mergeReadRecord(data) {
+    const theirs = {};
+    decodeReadInto(theirs, data.readBits);
+    mergeLegacyRead(theirs, data.readVerses);
+    const stamps = data.cleared || {};
+    let changed = false;
+    // Whichever side has not heard about a clear yet loses its marks for that
+    // chapter; once both have, their marks add together as usual.
+    new Set(Object.keys(stamps).concat(Object.keys(cleared))).forEach(k => {
+      const mine = cleared[k] || 0, other = stamps[k] || 0;
+      if (mine === other) return;
+      const at = k.lastIndexOf(':');
+      const n = (CHAPTER_COUNTS[k.slice(0, at)] || [])[+k.slice(at + 1) - 1] || 0;
+      const loser = other > mine ? readVerses : theirs;
+      for (let v = 1; v <= n; v++) {
+        if (loser[k + ':' + v]) { delete loser[k + ':' + v]; if (loser === readVerses) changed = true; }
+      }
+      if (other > mine) cleared[k] = other;
+    });
+    Object.keys(theirs).forEach(k => { if (!readVerses[k]) { readVerses[k] = true; changed = true; } });
+    return changed;
+  }
+
+  // Bring the cloud copy into this device's. Returns whether anything moved.
+  function mergeCloud(data) {
+    const shape = () => JSON.stringify([saved, notes, readDates, devoChecks, planData]);
+    const before = shape();
+    mergeNewer(saved, data.saved, savedTime);
+    mergeNewer(notes, data.notes, noteTime);
+    const readChanged = mergeReadRecord(data);
+    (data.openDates || []).forEach(d => { if (!openDates.includes(d)) openDates.push(d); });
+    (data.readDates || []).forEach(d => { if (!readDates.includes(d)) readDates.push(d); });
+    mergeDevoChecks(data.devotion);
+    planMerge(data.plan);
+    // Take the union of both devices' deletions, then apply it, so a note
+    // deleted anywhere stays deleted everywhere, instead of being resurrected
+    // by whichever copy still had it.
+    Object.keys(data.deleted || {}).forEach(k => {
+      const when = data.deleted[k];
+      if (!tombstones[k] || tombstones[k] < when) tombstones[k] = when;
+    });
+    pruneTombstones();
+    applyTombstones();
+    pruneNoteRefs();
+    store('sj_deleted', JSON.stringify(tombstones));
+    store('sj_saved', JSON.stringify(saved));
+    store('sj_notes', JSON.stringify(notes));
+    store('sj_cleared', JSON.stringify(cleared));
+    if (readChanged) saveReadRecord();
+    store('sj_open_dates', JSON.stringify(openDates));
+    store('sj_read_dates', JSON.stringify(readDates));
+    return readChanged || shape() !== before;
+  }
+
+  function syncNow() {
+    clearTimeout(cloudSyncTimer);
+    clearTimeout(syncRetryTimer);
+    cloudSyncTimer = null;
+    if (!currentUser) return Promise.resolve(false);
+    if (syncing) { syncAgain = true; return syncing; }
+    syncing = runSync(currentUser.uid).then(ok => {
+      syncing = null;
+      if (syncAgain) { syncAgain = false; if (ok) scheduleCloudSync(); }
+      return ok;
+    });
+    return syncing;
+  }
+
+  async function runSync(uid) {
+    let changed = false;
+    try {
+      if (navigator.onLine === false) throw Object.assign(new Error('offline'), { code: 'unavailable' });
+      const ref = cloudDocRef();
+      const work = firebase.firestore().runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        // Signed out, or into another account, while that was loading.
+        if (!currentUser || currentUser.uid !== uid) throw Object.assign(new Error('switched'), { switched: true });
+        const data = (snap.exists && snap.data()) || {};
+        if (mergeCloud(data)) changed = true;
+        const out = { saved, notes, readBits: encodeRead(readVerses), openDates, readDates, cleared,
+                      devotion: devoChecks, plan: planData, deleted: tombstones, updatedAt: Date.now() };
+        // The per-verse map the bitmap replaced: retire it once its contents
+        // are in, or it goes on costing 2 index entries per verse.
+        if (data.readVerses) out.readVerses = firebase.firestore.FieldValue.delete();
+        // Each field is replaced whole. That is safe because the cloud copy
+        // was just combined into it, and it lets deleted notes really go.
+        tx.set(ref, out, { mergeFields: Object.keys(out) });
+      });
+      let timer;
+      const late = new Promise((_, no) => {
+        timer = setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'unavailable' })), 30000);
+      });
+      try { await Promise.race([work, late]); } finally { clearTimeout(timer); }
+      lastSyncAt = Date.now();
+      syncRetryDelay = 15000;
+      noteSyncOk();
+      return true;
+    } catch (e) {
+      if (e && e.switched) return false;
+      reportSyncError(e);
+      // Nothing is lost while this waits: it is all on the device, and the
+      // next sync sends everything.
+      clearTimeout(syncRetryTimer);
+      syncRetryTimer = setTimeout(syncNow, syncRetryDelay);
+      syncRetryDelay = Math.min(syncRetryDelay * 2, 300000);
+      return false;
+    } finally {
+      if (changed) showSynced();
+    }
+  }
+
+  // Something from another device arrived. Redraw what shows it, but never out
+  // from under someone typing.
+  function showSynced() {
+    refreshAllNoteIndicators();
+    refreshRailState();
+    refreshHomeIfOpen();
+    refreshPlanPage();
+    const el = document.activeElement;
+    if (devoOpen && devo.quarters[devo.qid] && !(el && /^(TEXTAREA|INPUT)$/.test(el.tagName))) renderDevotion();
+  }
+
+  // An app left open for days only ever heard from the cloud when it was
+  // launched. Coming back to it now counts too.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastSyncAt > 10000) syncNow();
+  });
+  window.addEventListener('online', () => { syncRetryDelay = 15000; syncNow(); });
 
   function refreshAllNoteIndicators() {
     document.querySelectorAll('.verse-page').forEach(page => {
@@ -1644,62 +1789,12 @@
   firebase.auth().onAuthStateChanged(async (user) => {
     currentUser = user;
     if (user) {
-      try {
-        const snap = await cloudDocRef().get();
-        if (snap.exists) {
-          const data = snap.data() || {};
-          mergeNewer(saved, data.saved, savedTime);
-          mergeNewer(notes, data.notes, noteTime);
-          decodeReadInto(readVerses, data.readBits);
-          mergeLegacyRead(readVerses, data.readVerses);
-          (data.openDates || []).forEach(d => { if (!openDates.includes(d)) openDates.push(d); });
-          (data.readDates || []).forEach(d => { if (!readDates.includes(d)) readDates.push(d); });
-          mergeDevoChecks(data.devotion);
-          planMerge(data.plan);
-          // Take the union of both devices' deletions, then apply it — so a
-          // note deleted anywhere stays deleted everywhere, instead of being
-          // resurrected by whichever copy still had it.
-          Object.keys(data.deleted || {}).forEach(k => {
-            const when = data.deleted[k];
-            if (!tombstones[k] || tombstones[k] < when) tombstones[k] = when;
-          });
-          pruneTombstones();
-          applyTombstones();
-          store('sj_deleted', JSON.stringify(tombstones));
-          store('sj_saved', JSON.stringify(saved));
-          store('sj_notes', JSON.stringify(notes));
-          saveReadRecord();
-          store('sj_open_dates', JSON.stringify(openDates));
-          store('sj_read_dates', JSON.stringify(readDates));
-          const writeBack = { saved, notes, readBits: encodeRead(readVerses),
-                              openDates, readDates, devotion: devoChecks, plan: planData,
-                              deleted: tombstones, updatedAt: Date.now() };
-          // The per-verse map this replaces is what the index-entry ceiling
-          // was counting. Retire it the moment its contents are safely in
-          // the bitmap, or it keeps costing 2 entries per verse forever.
-          if (data.readVerses) writeBack.readVerses = firebase.firestore.FieldValue.delete();
-          // Taken before the write: something typed while it is in flight
-          // has to stay queued.
-          const planOut = Object.assign({}, planData);
-          await cloudDocRef().set(writeBack, { merge: true });
-          devoDirty.clear();
-          planSent(planOut);
-        } else {
-          const planOut = Object.assign({}, planData);
-          await cloudDocRef().set({ saved, notes, readBits: encodeRead(readVerses),
-                                    openDates, readDates, devotion: devoChecks, plan: planData,
-                                    deleted: tombstones, updatedAt: Date.now() });
-          planSent(planOut);
-        }
-        noteSyncOk();
-        // On a normal launch the opening screen is already greeting them by
-        // name; a toast saying the same thing over it is just noise. Only
-        // announce the sign-in if the greeting has already gone.
-        if (typeof splashGone === 'undefined' || splashGone) {
-          showToast('Signed in as ' + (user.displayName || user.email));
-        }
-      } catch (e) {
-        reportSyncError(e);
+      const ok = await syncNow();
+      // On a normal launch the opening screen is already greeting them by
+      // name; a toast saying the same thing over it is just noise. Only
+      // announce the sign-in if the greeting has already gone.
+      if (ok && currentUser === user && (typeof splashGone === 'undefined' || splashGone)) {
+        showToast('Signed in as ' + (user.displayName || user.email));
       }
       refreshAllNoteIndicators();
       refreshRailState();
@@ -1716,8 +1811,9 @@
 
   // ---------- Streak tracking ----------
   // The streak used to count days the app was opened, which credited a launch
-  // with no reading in it. It counts days a verse was actually read; opens are
-  // still recorded, they just do not earn anything.
+  // with no reading in it. A day now counts when the reader moves to another
+  // verse, new or read before, or ticks off a Family Devotion that day. Opens
+  // are still recorded, they just do not earn anything.
   // The reader's own calendar day, not UTC. toISOString() rolls over at
   // midnight GMT, which in the Americas is early evening: an evening reading
   // and the next morning's landed on the same "day" and the streak lost one.
@@ -1740,14 +1836,34 @@
   function recordReadToday() {
     const t = todayStr();
     if (readDates.includes(t)) return;
+    const already = readingDays().has(t);
     readDates.push(t);
-    store('sj_read_dates', JSON.stringify(readDates));
+    const ok = store('sj_read_dates', JSON.stringify(readDates));
+    scheduleCloudSync();
+    if (!ok) showToast('This phone is out of storage, so today was not saved', 4000);
+    else if (!already) showToast('Today\u2019s reading counted', 2400);
+  }
+  // The days a devotion was ticked. Older ticks carry only a time, which gives
+  // the day just as well. Worked out from the ticks each time rather than
+  // copied into readDates, so unticking one takes its day back.
+  function devoDays(e) {
+    if (!e) return [];
+    if (e.on) return String(e.on).split(',');
+    return e.d && e.t ? [todayStr(new Date(e.t))] : [];
+  }
+  function readingDays() {
+    const set = new Set(readDates);
+    Object.keys(devoChecks).forEach(k => {
+      if (k.startsWith('cat|') || !devoChecks[k] || !devoChecks[k].d) return;   // memory work is its own thing
+      devoDays(devoChecks[k]).forEach(d => set.add(d));
+    });
+    return set;
   }
 
   // A gap of a week or more that reading came back from. Streaks punish life
   // happening; this is the one thing that notices the return.
   function hasReturned() {
-    const sorted = [...new Set(readDates)].sort();
+    const sorted = [...readingDays()].sort();
     for (let i = 1; i < sorted.length; i++) {
       const gap = (Date.parse(sorted[i]) - Date.parse(sorted[i - 1])) / 86400000;
       if (gap >= 8) return true;
@@ -1760,7 +1876,7 @@
   // loss and, worse, un-earned the streak badges — which then announced
   // themselves all over again as soon as the reading resumed.
   function computeStreak() {
-    const set = new Set(readDates);
+    const set = readingDays();
     let d = new Date();
     if (!set.has(todayStr(d))) {
       d.setDate(d.getDate() - 1);
@@ -1774,7 +1890,7 @@
     return count;
   }
   function last7Days() {
-    const set = new Set(readDates);
+    const set = readingDays();
     const out = [];
     const today = new Date();
     const sunday = new Date(today);
@@ -2062,6 +2178,25 @@
     return text;
   }
 
+  // A few verses are too long for a small screen and ran under the buttons at
+  // the top and off the bottom. Those alone get smaller type, as little
+  // smaller as fits.
+  function fitVerse(el) {
+    const page = el.parentElement;
+    if (!page || !page.clientHeight) return;
+    el.style.fontSize = '';
+    const first = page.firstElementChild, ref = page.querySelector('.verse-ref');
+    const tall = () => ref.offsetTop + ref.offsetHeight - first.offsetTop > page.clientHeight - 112;
+    for (let px = 20; px >= 14 && tall(); px--) el.style.fontSize = px + 'px';
+  }
+  function fitVisible() {
+    const idx = currentIndex();
+    for (let i = Math.max(0, idx - 1); i <= idx + 1; i++) {
+      const el = document.getElementById('vtext-' + i);
+      if (el && el.textContent !== '\u2026') fitVerse(el);
+    }
+  }
+
   async function loadVisibleText() {
     const idx = currentIndex();
     for (let i = Math.max(0, idx - 1); i <= Math.min(state.verses.length - 1, idx + 1); i++) {
@@ -2070,7 +2205,7 @@
         const verse = state.verses[i];
         getVerseText(i).then(t => {
           if (!el) return;
-          ensureRedLetter(() => { el.innerHTML = withRedLetters(t, verse); });
+          ensureRedLetter(() => { el.innerHTML = withRedLetters(t, verse); fitVerse(el); });
         });
       }
     }
@@ -2185,8 +2320,10 @@
     planMarkSeen(lo, hi);
     const moved = lastReadIdx !== null && idx !== lastReadIdx;
     lastReadIdx = idx;
+    // Any move counts, whether or not the verse is new. This used to ask for a
+    // verse never read before, so a day spent rereading counted for nothing.
+    if (moved) recordReadToday();
     if (changed) {
-      if (moved) recordReadToday();
       scheduleReadSave();
       scheduleCloudSync();
     }
@@ -2210,7 +2347,14 @@
       refreshBadges(true);
     }, 700);
   }
-  function flushOnLeaving() { flushReadSave(); flushPlace(); }
+  // Leaving within a moment of a swipe used to lose it: the verse is recorded
+  // once the feed settles, and the app was gone before that.
+  function flushOnLeaving() {
+    if (!readSuspended) { clearTimeout(scrollTimeout); updateChapterLabel(); }
+    flushReadSave();
+    flushPlace();
+    if (cloudSyncTimer !== null) syncNow();
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushOnLeaving();
   });
@@ -2247,8 +2391,15 @@
   }
 
   let scrollTimeout;
+  let feedHeight = 0;
   feed.addEventListener('scroll', () => {
     clearTimeout(scrollTimeout);
+    // Turning the phone changes which verse an offset points at without
+    // anyone having moved. Start again from wherever it settles.
+    if (feedHeight && feedHeight !== feed.clientHeight) lastReadIdx = null;
+    feedHeight = feed.clientHeight;
+    // The day is written down as the verse changes, not when things settle.
+    if (!readSuspended && lastReadIdx !== null && currentIndex() !== lastReadIdx) recordReadToday();
     updateThumbFromScroll();
     showScrollActive();
     scrollTimeout = setTimeout(() => { loadVisibleText(); updateChapterLabel(); planCheckEnd(); }, 80);
@@ -2583,7 +2734,9 @@
     const oldIdx = noteEditState.feedIdx;
     if (existing) clearNoteRange(existing.startKey, existing.span);
     const val = document.getElementById('note-textarea').value.trim();
-    if (existing && !val) markDeleted('notes', existing.startKey);
+    // Opened from the middle of a longer note, the note moves to start here,
+    // and the old start has to be recorded as gone or sync brings it back.
+    if (existing && (!val || existing.startKey !== key)) markDeleted('notes', existing.startKey);
     if (val) {
       const t = Date.now();
       notes[key] = { text: val, span: noteEditState.span, t };
@@ -2769,10 +2922,18 @@
   // whenever Firestore was refusing us.
   let lastSyncOk = null;
 
+  // Being offline is ordinary and fixes itself, so it is shown on Home and not
+  // announced. A real fault is announced once, not on every swipe.
   function reportSyncError(e) {
-    console.error('[BibleScroll] Firestore sync failed:', e);
-    lastSyncOk = false;
-    showToast(syncErrorMessage(e), 5000);
+    const code = String((e && e.code) || '');
+    const offline = navigator.onLine === false || /unavailable|deadline/.test(code);
+    const was = lastSyncOk;
+    lastSyncOk = offline ? 'offline' : false;
+    if (!offline) {
+      console.error('[BibleScroll] Firestore sync failed:', e);
+      if (was !== false) showToast(syncErrorMessage(e), 5000);
+    }
+    if (was === lastSyncOk) return;
     if (typeof refreshHomeIfOpen === 'function') refreshHomeIfOpen();
   }
 
@@ -3536,7 +3697,7 @@
           ${photo}
           <div class="account-info">
             <div class="account-name">${currentUser.displayName || currentUser.email}</div>
-            <div class="account-sub${lastSyncOk === false ? ' account-sub-warn' : ''}">${lastSyncOk === false ? 'Signed in &middot; sync failing' : (lastSyncOk ? 'Signed in &middot; synced' : 'Signed in')}</div>
+            <div class="account-sub${lastSyncOk === false ? ' account-sub-warn' : ''}">${lastSyncOk === 'offline' ? 'Signed in &middot; will sync when online' : lastSyncOk === false ? 'Signed in &middot; sync failing' : (lastSyncOk ? 'Signed in &middot; synced' : 'Signed in')}</div>
           </div>
           <button class="account-signout-btn" id="account-signout-btn">Sign out</button>
         </div>`;
@@ -3914,15 +4075,17 @@
 
   function clearChapterProgress(book, chapter) {
     const count = CHAPTER_COUNTS[book][chapter - 1];
-    let cleared = 0;
+    let count0 = 0;
     for (let v = 1; v <= count; v++) {
       const key = `${book}:${chapter}:${v}`;
-      if (readVerses[key]) { delete readVerses[key]; cleared++; }
+      if (readVerses[key]) { delete readVerses[key]; count0++; }
     }
+    cleared[book + ':' + chapter] = Math.max(Date.now(), (cleared[book + ':' + chapter] || 0) + 1);
+    store('sj_cleared', JSON.stringify(cleared));
     saveReadRecord();
     scheduleCloudSync();
     refreshRailState();
-    return cleared;
+    return count0;
   }
 
   function openBookDetail(book) {
@@ -4085,7 +4248,7 @@
         notes: countDistinctNotes(),
         saved: Object.keys(saved).length,
         versesRead: Object.keys(readVerses).length,
-        daysRead: readDates.length,
+        daysRead: readingDays().size,
       },
       notes: notes,
       saved: saved,
@@ -4095,6 +4258,7 @@
       readDates: readDates,
       openDates: openDates,
       plan: planData,
+      devotion: devoChecks,
       deleted: tombstones,
     };
   }
@@ -4195,7 +4359,8 @@
       mergeNewer(notes, data.notes, noteTime);
       decodeReadInto(readVerses, data.readBits);
       mergeLegacyRead(readVerses, data.readVerses);
-      planMerge(data.plan, true);
+      planMerge(data.plan);
+      mergeDevoChecks(data.devotion);
       (data.readDates || []).forEach(d => { if (!readDates.includes(d)) readDates.push(d); });
       (data.openDates || []).forEach(d => { if (!openDates.includes(d)) openDates.push(d); });
       Object.keys(data.deleted || {}).forEach(k => {
@@ -4204,6 +4369,7 @@
       });
       pruneTombstones();
       applyTombstones();
+      pruneNoteRefs();
       store('sj_saved', JSON.stringify(saved));
       store('sj_notes', JSON.stringify(notes));
       saveReadRecord();
@@ -4687,17 +4853,29 @@
   function devoKey(dateStr) { return devo.qid + '|' + dateStr; }
   function devoIsDone(dateStr) { const e = devoChecks[devoKey(dateStr)]; return !!(e && e.d); }
   function devoSetDone(dateStr, done) {
-    devoChecks[devoKey(dateStr)] = { d: done ? 1 : 0, t: Date.now() };
-    devoDirty.add(devoKey(dateStr));
+    const old = devoChecks[devoKey(dateStr)];
+    const today = todayStr();
+    const had = readingDays().has(today);
+    // Days already earned are remembered through an untick, so unticking by
+    // accident and ticking again later does not cost the original day.
+    const days = devoDays(old);
+    if (done && !days.includes(today)) days.push(today);
+    const entry = { d: done ? 1 : 0, t: Math.max(Date.now(), old && old.t ? old.t + 1 : 0) };
+    if (days.length) entry.on = days.join(',');
+    devoChecks[devoKey(dateStr)] = entry;
     store('sj_devo_checks', JSON.stringify(devoChecks));
     scheduleCloudSync();
+    return done && !had;
   }
   function mergeDevoChecks(remote) {
     if (!remote || typeof remote !== 'object') return;
     Object.keys(remote).forEach(k => {
       const r = remote[k];
       if (!r || typeof r.t !== 'number') return;
-      if (!devoChecks[k] || devoChecks[k].t < r.t) devoChecks[k] = { d: r.d ? 1 : 0, t: r.t };
+      if (!devoChecks[k] || devoChecks[k].t < r.t) {
+        devoChecks[k] = { d: r.d ? 1 : 0, t: r.t };
+        if (typeof r.on === 'string' && r.on) devoChecks[k].on = r.on;
+      }
     });
     store('sj_devo_checks', JSON.stringify(devoChecks));
   }
@@ -4880,8 +5058,8 @@
     const doneBtn = document.getElementById('devo-done');
     if (doneBtn) doneBtn.onclick = () => {
       const now = !devoIsDone(dateS);
-      devoSetDone(dateS, now);
-      if (now) showToast('Reading marked done');
+      const counted = devoSetDone(dateS, now);
+      if (now) showToast(counted ? 'Done. Today\u2019s reading counted' : 'Reading marked done', 2400);
       rerender();
     };
     const openBtn = document.getElementById('devo-open-reader');
@@ -4984,7 +5162,6 @@
   function setMemorized(id, on) {
     const k = memKey(id);
     devoChecks[k] = { d: on ? 1 : 0, t: Date.now() };
-    devoDirty.add(k);
     store('sj_devo_checks', JSON.stringify(devoChecks));
     scheduleCloudSync();
   }
@@ -5372,7 +5549,7 @@
   //   q|2027|60|id    a question to research
   // Deletions stay as entries (x: 1), or the other device would bring them back.
   const planData = load('sj_plan', {});
-  const planDirty = new Set(load('sj_plan_dirty', []));
+  try { localStorage.removeItem('sj_plan_dirty'); } catch (e) {}
   // Which verses of a day have gone by. Stays on the device, like the place.
   const planSeen = load('sj_plan_seen', {});
   const planUI = { view: null, day: 1, back: 'home', filter: 'all', editing: false, notesTab: 'verse' };
@@ -5380,34 +5557,20 @@
   function planPut(key, value) {
     value.t = Date.now();
     planData[key] = value;
-    planDirty.add(key);
     const ok = store('sj_plan', JSON.stringify(planData));
-    store('sj_plan_dirty', JSON.stringify([...planDirty]));
     if (!ok) showToast('This phone is out of storage, so that was not saved', 4000);
     scheduleCloudSync();
   }
-  function planMerge(remote, dirty) {
+  function planMerge(remote) {
     if (!remote || typeof remote !== 'object') return;
     Object.keys(remote).forEach(k => {
       const r = remote[k];
       if (!r || typeof r.t !== 'number') return;
       if (planData[k] && planData[k].t >= r.t) return;
       planData[k] = r;
-      if (dirty) planDirty.add(k); else planDirty.delete(k);
     });
     store('sj_plan', JSON.stringify(planData));
-    store('sj_plan_dirty', JSON.stringify([...planDirty]));
     updatePlanPill();
-  }
-  function planOutgoing() {
-    const out = {};
-    planDirty.forEach(k => { if (planData[k]) out[k] = planData[k]; });
-    return out;
-  }
-  // Clear only what went out unchanged since.
-  function planSent(sent) {
-    Object.keys(sent).forEach(k => { if (planData[k] && planData[k].t === sent[k].t) planDirty.delete(k); });
-    store('sj_plan_dirty', JSON.stringify([...planDirty]));
   }
 
   const planOn = () => !!(planData.P && planData.P.on);
@@ -6055,7 +6218,7 @@
   renderFeed();
   restorePlace();
   setTimeout(() => { updateThumbFromScroll(); positionBounds(); refreshRailState(); }, 100);
-  window.addEventListener('resize', positionBounds);
+  window.addEventListener('resize', () => { positionBounds(); fitVisible(); });
   feed.addEventListener('scroll', () => setTimeout(refreshRailState, 90));
   openHome();
   document.getElementById('home-page').style.transition = 'none';
