@@ -868,6 +868,23 @@
   .book-intro-src { font-size: 11px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
   .book-intro-src a { color: inherit; }
 
+  /* ---------- Your year ---------- */
+  .streak-card { display: block; width: 100%; text-align: left; font-family: inherit; color: inherit; cursor: pointer; }
+  .streak-more { margin-left: auto; align-self: center; font-size: 13px; color: var(--accent); white-space: nowrap; }
+  .yr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+  .yr-stat { background: var(--bg-card); border: 0.5px solid var(--border-strong); border-radius: 14px; padding: 13px 14px; }
+  .yr-stat b { display: block; font-size: 24px; font-weight: 500; line-height: 1.15; color: var(--text-primary); }
+  .yr-stat span { font-size: 12px; color: var(--text-secondary); }
+  .yr-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 22px 18px; margin-top: 16px; }
+  .yr-mh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 7px; }
+  .yr-mh b { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .yr-mh span { font-size: 11px; color: var(--text-secondary); }
+  .yr-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .yr-d { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: var(--text-secondary); }
+  .yr-d.read { background: var(--accent-dim); color: #fff; }
+  .yr-d.later { opacity: 0.45; }
+  .yr-d.today { box-shadow: 0 0 0 1.5px var(--accent); }
+
   /* ---------- Family Devotion ---------- */
   .devo-hero { text-align: center; margin: 2px 0 14px; }
   .devo-kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
@@ -3739,15 +3756,16 @@
       <img src="cross.png" class="home-logo" alt="">
       ${planHomeHtml()}
       ${accountRowHtml()}
-      <div class="tracker-card">
+      <button type="button" class="tracker-card streak-card" id="streak-card" aria-label="Open your year of reading">
         <div class="streak-row">
           <div class="streak-flame"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2c1 3-2 4-2 7a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a6 6 0 0 1-12 0c0-4 2-6 3-8 1-1.5 2-2.5 3-4z"/></svg></div>
           <div><div class="streak-num">${streak}</div><div class="streak-label">DAY${streak === 1 ? '' : 'S'} IN A ROW</div></div>
+          <span class="streak-more">Your year \u203a</span>
         </div>
         <div class="days-row">
           ${days.map(d => `<div class="day-cell"><div class="day-letter">${d.letter}</div><div class="day-dot ${d.filled ? 'filled' : ''}">${d.filled ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2c1 3-2 4-2 7a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a6 6 0 0 1-12 0c0-4 2-6 3-8 1-1.5 2-2.5 3-4z"/></svg>' : ''}</div></div>`).join('')}
         </div>
-      </div>
+      </button>
       <p style="font-size:13px; font-weight:500; color:var(--text-secondary); margin:20px 0 4px;">Your library</p>
       <div class="library-row" id="lib-saved-row">
         <div class="library-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
@@ -3808,6 +3826,7 @@
       card.onclick = () => openBadgeDetail(card.dataset.badge);
     });
     wirePlanHome();
+    document.getElementById('streak-card').onclick = () => openYear();
     document.getElementById('lib-saved-row').onclick = () => openSavedBrowser();
     document.getElementById('lib-notes-row').onclick = () => openNotesBrowser();
     document.getElementById('lib-backup-row').onclick = () => openBackupSheet();
@@ -6181,13 +6200,75 @@
     showToast('Question added to Day ' + day);
   };
 
+  // ---------- Your year ----------
+  // Every day the streak counts, laid out as calendars. Read from the same
+  // set as the streak itself, so the two can never disagree.
+  let yearShown = null;
+  function longestStreak(days) {
+    let best = 0, run = 0, prev = null;
+    [...days].sort().forEach(d => {
+      run = prev && todayStr(addDays(dateFromStr(prev), 1)) === d ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    return best;
+  }
+  function openYear(year) {
+    yearShown = year || new Date().getFullYear();
+    renderYear();
+    planTop();
+  }
+  function renderYear() {
+    const drawer = planPage('year', 'Your year');
+    const days = readingDays(), today = todayStr(), y = yearShown;
+    const now = new Date().getFullYear();
+    const first = [...days].reduce((m, d) => Math.min(m, +d.slice(0, 4) || m), now);
+    const streak = computeStreak(), longest = longestStreak(days);
+    const inYear = [...days].filter(d => d.startsWith(y + '-')).length;
+    const plural = (n, w) => w + (n === 1 ? '' : 's');
+    let recap = 0;
+    Object.keys(planData).forEach(k => { if (k.startsWith('d|' + y + '|') && planData[k].d) recap++; });
+    const hasPlan = recap > 0 || (planOn() && planYear() === String(y));
+    const stat = (n, label) => `<div class="yr-stat"><b>${n}</b><span>${label}</span></div>`;
+    let months = '';
+    for (let m = 0; m < 12; m++) {
+      const count = new Date(y, m + 1, 0).getDate();
+      let cells = '', read = 0;
+      for (let d = 1; d <= count; d++) {
+        const key = todayStr(new Date(y, m, d)), hit = days.has(key);
+        if (hit) read++;
+        const cls = (hit ? ' read' : '') + (key === today ? ' today' : '') + (key > today ? ' later' : '');
+        cells += `<span class="yr-d${cls}"${d === 1 ? ` style="grid-column-start:${new Date(y, m, 1).getDay() + 1}"` : ''}>${d}</span>`;
+      }
+      months += `<div class="yr-m"><p class="yr-mh"><b>${MONTHS_LONG[m]}</b><span>${read ? read + plural(read, ' day') : ''}</span></p>
+        <div class="yr-days" role="img" aria-label="${MONTHS_LONG[m]} ${y}: ${read} ${plural(read, 'day')} read">${cells}</div></div>`;
+    }
+    drawer.innerHTML = `<button class="back-btn" id="yr-back">\u2039 Back to home</button>
+      <div class="yr-stats">
+        ${stat(streak, plural(streak, 'day') + ' in a row now')}
+        ${stat(longest, plural(longest, 'day') + ', longest streak')}
+        ${stat(inYear, plural(inYear, 'day') + ' read in ' + y)}
+        ${hasPlan ? stat(recap + ' of ' + PLAN_LEN, 'Bible Recap days in ' + y) : ''}
+      </div>
+      <div class="devo-weeknav">
+        <button id="yr-prev" aria-label="Previous year" ${y <= first ? 'disabled' : ''}>\u2039</button>
+        <div class="devo-weekmid"><div class="devo-weeklabel">${y}</div></div>
+        <button id="yr-next" aria-label="Next year" ${y >= now ? 'disabled' : ''}>\u203a</button>
+      </div>
+      <div class="yr-months">${months}</div>`;
+    document.getElementById('yr-back').onclick = () => { openHome(); planTop(); };
+    document.getElementById('yr-prev').onclick = () => { yearShown--; renderYear(); };
+    document.getElementById('yr-next').onclick = () => { yearShown++; renderYear(); };
+  }
+
   // A sync that lands while one of these pages is open redraws it, but never
   // out from under someone typing.
   function refreshPlanPage() {
     const page = document.getElementById('home-page');
     const el = document.activeElement;
     if (!page.classList.contains('open') || (el && /^(TEXTAREA|INPUT)$/.test(el.tagName))) return;
-    if (document.getElementById('pd-back')) renderPlanDay();
+    if (document.getElementById('yr-back')) renderYear();
+    else if (document.getElementById('pd-back')) renderPlanDay();
     else if (document.getElementById('ps-back')) renderPlanSchedule();
     else if (document.getElementById('pn-back')) renderPlanNotes();
   }
@@ -6198,6 +6279,7 @@
     planShownOn = todayStr();
     updatePlanPill();
     refreshHomeIfOpen();
+    if (document.getElementById('yr-back')) refreshPlanPage();
   });
   function planExportLines() {
     const out = [];
