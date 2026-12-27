@@ -868,6 +868,9 @@
   .book-intro-src { font-size: 11px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
   .book-intro-src a { color: inherit; }
 
+  .verse-source { font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); text-align: center; margin: 8px 0 0; max-width: 34ch; }
+  .verse-source a { color: inherit; text-decoration: none; padding: 6px 10px; }
+
   /* ---------- Your year ---------- */
   .streak-card { display: block; width: 100%; text-align: left; font-family: inherit; color: inherit; cursor: pointer; }
   .streak-more { margin-left: auto; align-self: center; font-size: 13px; color: var(--accent); white-space: nowrap; }
@@ -1060,8 +1063,10 @@
     <div class="drawer-handle"></div>
     <button class="menu-item" data-t="kjv">King James Version (offline)</button>
     <button class="menu-item" data-t="web">World English Bible (offline)</button>
+    <button class="menu-item" data-t="esv">English Standard Version (online)</button>
     <button class="menu-item" data-t="niv">New International Version (online)</button>
     <button class="menu-item" data-t="nlt">New Living Translation (online)</button>
+    <p class="devo-notice">Scripture quotations marked ESV are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. <a href="https://www.esv.org" target="_blank" rel="noopener" style="color:inherit;">esv.org</a></p>
   </div>
 </div>
 
@@ -1593,17 +1598,11 @@
     }
   })();
 
-  // This one is a real credential, and a static page cannot hide it: the
-  // browser has to send it to api.scripture.api.bible itself. It only buys
-  // read access to public Bible translations, and the worst case is someone
-  // spending this account's request quota — so it is rotated rather than
-  // protected. Moving it out of reach would mean putting a small proxy in
-  // front of the API and keeping the key there.
-  const API_BIBLE_KEY = "mSiigwn6LhcbU2ZwR3nc5";
-  const BIBLE_ID_CACHE_KEY = 'sj_bible_ids';
-  let bibleIds = load(BIBLE_ID_CACHE_KEY, null);
-  // Phones that cached an empty answer before the fix above get a fresh lookup.
-  if (bibleIds && !bibleIds.niv && !bibleIds.nlt) bibleIds = null;
+  // ESV, NIV and NLT all come through a small private helper (a Cloudflare
+  // Worker) that holds the publishers' keys. Nothing secret is in this file:
+  // the helper answers only this site, and only with one passage at a time.
+  const HELPER = 'https://biblescroll-helper.prather-matt1515.workers.dev';
+  try { localStorage.removeItem('sj_bible_ids'); } catch (e) {}
 
   document.documentElement.setAttribute('data-theme', state.theme);
 
@@ -2138,59 +2137,33 @@
         .forEach(k => delete state.liveTextCache[k]);
   }
 
-  async function getVerseText(idx) {
-    const v = state.verses[idx];
-    if (state.translation === 'kjv' || state.translation === 'web') {
-      return offlineText(v, state.translation);
-    }
+  // The words of a verse, which translation they really are, and a line to
+  // show under them when the one asked for could not be reached.
+  async function verseInfo(idx) {
+    const v = state.verses[idx], want = state.translation;
+    if (want === 'kjv' || want === 'web') return { text: offlineText(v, want), tag: want };
     const book = bookOf(v);
-    const cacheKey = `${state.translation}:${book}:${v.c}:${v.v}`;
-    if (state.liveTextCache[cacheKey]) return state.liveTextCache[cacheKey];
     try {
-      const text = await fetchLiveVerse(book, v.c, v.v, state.translation);
-      state.liveTextCache[cacheKey] = text;
-      trimLiveCache();
-      store('sj_livecache', JSON.stringify(state.liveTextCache));
-      return text;
+      if (want === 'esv') return { text: await esvVerse(book, v.c, v.v), tag: 'esv' };
+      const cacheKey = `${want}:${book}:${v.c}:${v.v}`;
+      if (!state.liveTextCache[cacheKey]) {
+        state.liveTextCache[cacheKey] = await fetchLiveVerse(book, v.c, v.v, want);
+        trimLiveCache();
+        store('sj_livecache', JSON.stringify(state.liveTextCache));
+      }
+      return { text: state.liveTextCache[cacheKey], tag: want };
     } catch (e) {
-      return v.kjv + '  (offline fallback — could not reach translation service)';
+      const why = navigator.onLine === false ? 'you are offline' : 'it could not be reached';
+      return { text: v.kjv, tag: 'kjv', note: `Showing the KJV. The ${want.toUpperCase()} did not load because ${why}.` };
     }
-  }
-
-  async function resolveBibleIds() {
-    if (bibleIds) return bibleIds;
-    const res = await fetch('https://api.scripture.api.bible/v1/bibles', {
-      headers: { 'api-key': API_BIBLE_KEY }
-    });
-    // A refused or rate-limited call used to be cached as "no Bibles", which
-    // turned NIV and NLT off on this phone for good. Fail now, ask again later.
-    if (!res.ok) throw new Error('bibles ' + res.status);
-    const json = await res.json();
-    const ids = {};
-    (json.data || []).forEach(b => {
-      const abbr = (b.abbreviationLocal || b.abbreviation || '').toUpperCase();
-      if (abbr.includes('NIV') && !ids.niv) ids.niv = b.id;
-      if (abbr.includes('NLT') && !ids.nlt) ids.nlt = b.id;
-    });
-    if (!ids.niv && !ids.nlt) throw new Error('no NIV/NLT on this key');
-    bibleIds = ids;
-    store(BIBLE_ID_CACHE_KEY, JSON.stringify(ids));
-    return ids;
   }
 
   async function fetchLiveVerse(book, chapter, verse, trans) {
-    const ids = await resolveBibleIds();
-    const bibleId = ids[trans];
-    if (!bibleId) throw new Error('No bible id for ' + trans);
-    const verseId = `${BOOK_CODES[book]}.${chapter}.${verse}`;
-    const res = await fetch(`https://api.scripture.api.bible/v1/bibles/${bibleId}/verses/${verseId}?content-type=text&include-notes=false&include-titles=false&include-chapter-numbers=false&include-verse-numbers=false&include-verse-spans=false`, {
-      headers: { 'api-key': API_BIBLE_KEY }
-    });
-    // Throw rather than return a placeholder: getVerseText caches whatever
+    const res = await fetch(`${HELPER}/${trans}/${BOOK_CODES[book]}.${chapter}.${verse}`);
+    // Throw rather than return a placeholder: verseInfo caches whatever
     // comes back, so "(unavailable)" from one bad response stuck for good.
     if (!res.ok) throw new Error('verse ' + res.status);
-    const json = await res.json();
-    const text = json.data && json.data.content ? json.data.content.trim() : '';
+    const text = ((await res.json()).text || '').trim();
     if (!text) throw new Error('empty verse');
     return text;
   }
@@ -2214,15 +2187,54 @@
     }
   }
 
+  // The small line under a verse: Crossway asks for the ESV to be named and
+  // linked wherever it is shown, and a fallback should say that it is one.
+  function showSource(el, verse, info) {
+    const page = el.parentElement;
+    const old = page.querySelector('.verse-source');
+    if (old) old.remove();
+    if (info.tag !== 'esv' && !info.note) return;
+    const line = document.createElement('p');
+    line.className = 'verse-source';
+    if (info.note) line.textContent = info.note;
+    else {
+      const a = document.createElement('a');
+      a.href = 'https://www.esv.org/' + encodeURIComponent(bookOf(verse) + ' ' + verse.c).replace(/%20/g, '+') + '/';
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'ESV\u00ae \u00b7 esv.org';
+      line.appendChild(a);
+    }
+    page.querySelector('.verse-ref').after(line);
+  }
+
+  // Crossway limits how much ESV one page may show at once. Verses left behind
+  // are blanked, and come back from the cache if they are scrolled to again.
+  function clearFarEsv(idx) {
+    document.querySelectorAll('#feed .verse-source').forEach(line => {
+      const page = line.parentElement;
+      if (Math.abs(+page.dataset.index - idx) <= 2) return;
+      page.querySelector('.verse-text').textContent = '\u2026';
+      line.remove();
+    });
+  }
+
   async function loadVisibleText() {
     const idx = currentIndex();
+    if (state.translation === 'esv') clearFarEsv(idx);
     for (let i = Math.max(0, idx - 1); i <= Math.min(state.verses.length - 1, idx + 1); i++) {
       const el = document.getElementById(`vtext-${i}`);
       if (el && el.textContent === '…') {
         const verse = state.verses[i];
-        getVerseText(i).then(t => {
-          if (!el) return;
-          ensureRedLetter(() => { el.innerHTML = withRedLetters(t, verse); fitVerse(el); });
+        const asked = state.translation;
+        verseInfo(i).then(info => {
+          // The translation or the feed may have changed while it loaded.
+          if (!el.isConnected || state.translation !== asked) return;
+          ensureRedLetter(() => {
+            if (!el.isConnected || state.translation !== asked) return;
+            el.innerHTML = info.tag === asked ? withRedLetters(info.text, verse) : escapeHtml(info.text);
+            showSource(el, verse, info);
+            fitVerse(el);
+          });
         });
       }
     }
@@ -2616,6 +2628,7 @@
       updateTranslationPill();
       closeDrawer('translation-overlay');
       document.querySelectorAll('.verse-text').forEach(el => el.textContent = '…');
+      document.querySelectorAll('.verse-source').forEach(el => el.remove());
       loadVisibleText();
     };
   });
@@ -2775,8 +2788,8 @@
   document.getElementById('share-btn').onclick = async () => {
     const idx = currentIndex();
     const v = state.verses[idx];
-    const text = await getVerseText(idx);
-    const shareText = `"${text}"\n${bookOf(v)} ${v.c}:${v.v}`;
+    const info = await verseInfo(idx);
+    const shareText = `"${info.text}"\n${bookOf(v)} ${v.c}:${v.v}${info.tag === 'esv' ? ' (ESV)' : ''}`;
     if (navigator.share) {
       try { await navigator.share({ text: shareText }); } catch (e) {}
     } else {
@@ -2884,7 +2897,7 @@
 
       ctx.font = '28px -apple-system, sans-serif';
       ctx.fillStyle = isDark ? '#8a8a85' : '#6B6B66';
-      ctx.fillText(`${bookOf(v)} ${v.c}:${v.v}`, W / 2, cursorY + 50);
+      ctx.fillText(`${bookOf(v)} ${v.c}:${v.v}${textEl.parentElement.querySelector('.verse-source a') ? ' (ESV)' : ''}`, W / 2, cursorY + 50);
 
       canvas.toBlob(async blob => {
         const filename = `${bookOf(v)}-${v.c}-${v.v}.png`;
@@ -3438,7 +3451,7 @@
   // ---------- Words of Jesus ----------
   // Red letters are an editorial tradition, not part of the text, so they
   // come from the editions that mark them: the KJV's OSIS <q who="Jesus">
-  // spans and the WEB's <wj>. NIV and NLT arrive from the API as plain text
+  // spans and the WEB's <wj>. ESV, NIV and NLT arrive from the API as plain text
   // with no marking, so they stay black.
   let redLetter = null;
   let redLetterPending = null;
@@ -4647,28 +4660,28 @@
   // Readings show in the ESV, as the booklet does, under Crossway's ESV API
   // terms (api.esv.org). Each rule is kept here on purpose:
   //  - Noncommercial use only. This is a free family app.
-  //  - Only the passage someone opens is requested. Nothing is prefetched,
-  //    and every appointed reading is far under the 500 verse / half a book
-  //    ceiling per query.
+  //  - Only what someone opens is requested: a devotion passage, or the
+  //    chapter being read (and the next one at its edge). Never more than a
+  //    chapter at a time, far under the 500 verse / half a book ceiling.
   //  - Requests are throttled well below 60 a minute, so the 1,000 an hour
   //    and 5,000 a day limits are out of reach for a household.
-  //  - The device keeps at most ESV_CACHE_MAX passages, none older than two
-  //    weeks, so local storage never approaches 500 consecutive verses or
-  //    half of any book.
-  //  - Every ESV passage on screen is marked (ESV), and the full copyright
-  //    notice sits at the foot of every page that shows ESV text.
-  // The KJV, WEB, NIV and NLT reader is untouched: "Open in reader" jumps to
-  // the passage there, so ESV is never fed into the verse-by-verse feed,
-  // whose cache would break the storage rule.
-  const ESV_API_KEY = "5acccf796e57882addfdc66081ecabe64c8c6c09";
+  //  - The device keeps at most ESV_CACHE_MAX devotion passages, none older
+  //    than two weeks, and in the reader at most ESV_KEEP_VERSES verses and
+  //    never more than half of one book. Together that is under 500 verses.
+  //  - Every ESV passage on screen is named as ESV and linked to esv.org, and
+  //    the full copyright notice is in the translation list and at the foot of
+  //    every devotion page.
+  //  - The text goes to no AI system, and the key is held by the helper.
   const ESV_CACHE_KEY = 'sj_esv_cache';
   const ESV_CACHE_MAX = 8;
   const ESV_CACHE_TTL = 1000 * 60 * 60 * 24 * 14;
-  const ESV_MAX_PER_MIN = 20;
+  const ESV_MAX_PER_MIN = 30;
+  const ESV_CHAPTERS_KEY = 'sj_esv_chapters';
+  const ESV_KEEP_VERSES = 220;
   const ESV_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
   const esc = v => escapeHtml(v == null ? '' : String(v));
-  const esvRecent = [];
-  const esvInFlight = {};
+  var esvRecent = [];
+  var esvInFlight = {};
 
   function esvCacheLoad() {
     const c = load(ESV_CACHE_KEY, {});
@@ -4686,34 +4699,78 @@
     store(ESV_CACHE_KEY, JSON.stringify(c));
   }
 
-  function fetchEsv(q) {
-    const hit = esvCacheLoad()[q];
-    if (hit) return Promise.resolve(hit.text);
+  function askEsv(q) {
     if (esvInFlight[q]) return esvInFlight[q];
     const now = Date.now();
     while (esvRecent.length && now - esvRecent[0] > 60000) esvRecent.shift();
     if (esvRecent.length >= ESV_MAX_PER_MIN) return Promise.reject(new Error('throttled'));
     esvRecent.push(now);
-    const params = new URLSearchParams({
-      q, 'include-passage-references': 'false', 'include-verse-numbers': 'true',
-      'include-first-verse-numbers': 'true', 'include-footnotes': 'false',
-      'include-footnote-body': 'false', 'include-headings': 'false',
-      'include-short-copyright': 'false', 'include-copyright': 'false',
-      'include-selahs': 'true', 'indent-paragraphs': '0', 'indent-poetry': 'false'
-    });
-    const p = fetch('https://api.esv.org/v3/passage/text/?' + params.toString(), {
-      headers: { 'Authorization': 'Token ' + ESV_API_KEY }
-    }).then(res => {
+    const p = fetch(HELPER + '/esv?q=' + encodeURIComponent(q)).then(res => {
       if (!res.ok) throw new Error('http ' + res.status);
       return res.json();
     }).then(json => {
       const text = (json.passages || []).map(s => s.trim()).filter(Boolean).join('\n\n');
       if (!text) throw new Error('empty');
-      esvCachePut(q, text);
       return text;
     }).finally(() => { delete esvInFlight[q]; });
     esvInFlight[q] = p;
     return p;
+  }
+
+  function fetchEsv(q) {
+    const hit = esvCacheLoad()[q];
+    if (hit) return Promise.resolve(hit.text);
+    return askEsv(q).then(text => { esvCachePut(q, text); return text; });
+  }
+
+  // ---- ESV in the verse-by-verse reader ----
+  // Asked for a chapter at a time and split on the [n] verse marks.
+  function splitEsv(text) {
+    const parts = text.split(/\[(?:\d+:)?(\d+)\]/);
+    const out = {};
+    const tidy = x => x.replace(/\s+/g, ' ').trim();
+    for (let i = 1; i < parts.length; i += 2) {
+      const n = parts[i], t = tidy(parts[i + 1] || '');
+      out[n] = out[n] ? out[n] + ' ' + t : t;
+    }
+    if (!out[1] && tidy(parts[0])) out[1] = tidy(parts[0]);
+    return out;
+  }
+  function esvChapterQuery(book, c) {
+    // "Jude 1" can be read as verse 1, so one-chapter books are spelled out.
+    // The ESV splits the last verse of 3 John into two.
+    if (CHAPTER_COUNTS[book].length === 1) return `${book} 1:1-${book === '3 John' ? 15 : CHAPTER_COUNTS[book][0]}`;
+    return `${book === 'Psalms' ? 'Psalm' : book} ${c}`;
+  }
+  function keepEsvChapter(book, c, verses) {
+    const kept = load(ESV_CHAPTERS_KEY, {});
+    kept[book + ':' + c] = { b: book, t: Date.now(), v: verses };
+    const size = e => Object.keys(e.v).length;
+    const whole = CHAPTER_COUNTS[book].reduce((a, n) => a + n, 0);
+    let all = 0, same = 0;
+    Object.keys(kept).sort((a, b) => kept[b].t - kept[a].t).forEach((k, i) => {
+      const e = kept[k], n = size(e);
+      const old = Date.now() - e.t > ESV_CACHE_TTL;
+      const tooMuch = all + n > ESV_KEEP_VERSES || (e.b === book && same + n > whole / 2);
+      if (i > 0 && (old || tooMuch)) { delete kept[k]; return; }
+      all += n;
+      if (e.b === book) same += n;
+    });
+    store(ESV_CHAPTERS_KEY, JSON.stringify(kept));
+  }
+  async function esvVerse(book, c, v) {
+    const hit = load(ESV_CHAPTERS_KEY, {})[book + ':' + c];
+    let verses = hit && Date.now() - hit.t < ESV_CACHE_TTL ? hit.v : null;
+    if (!verses) {
+      verses = splitEsv(await askEsv(esvChapterQuery(book, c)));
+      if (!Object.keys(verses).length) throw new Error('empty');
+      keepEsvChapter(book, c, verses);
+    }
+    let text = verses[v] || '';
+    // Anything the ESV numbers past this book's last verse here goes with it.
+    const last = CHAPTER_COUNTS[book][c - 1];
+    if (v === last) Object.keys(verses).filter(n => +n > last).forEach(n => { text += ' ' + verses[n]; });
+    return text.trim() || 'The ESV leaves this verse out of its main text and gives it in a footnote.';
   }
 
   function esvHtml(text) {
@@ -4756,7 +4813,7 @@
     const m = (e && e.message) || '';
     if (m === 'throttled') return 'too many readings were opened in the last minute';
     if (navigator.onLine === false) return 'you are offline';
-    if (m === 'http 401' || m === 'http 403') return 'Crossway refused the ESV key';
+    if (m === 'http 401' || m === 'http 403') return 'the ESV key was refused';
     return 'Crossway could not be reached';
   }
 

@@ -13,11 +13,12 @@ To add a new booklet: add its file and one line in `index.json`. Week start date
 The readings are fetched live from Crossway's ESV API. The app keeps to its terms:
 
 - Noncommercial use only.
-- One request per passage someone opens, never prefetched, each far below 500 verses or half a book.
-- Throttled to 20 requests a minute, well under 60 a minute, 1,000 an hour and 5,000 a day.
-- At most 8 passages are cached on a device, for at most two weeks, so local storage never nears 500 consecutive verses or half a book.
-- Every ESV passage shows "(ESV)" and the full copyright notice is at the foot of every page that shows ESV text.
-- ESV text is never fed into the main verse-by-verse reader.
+- Requests go through the private helper (a Cloudflare Worker), which holds the key. The key is never in this repo.
+- One request per devotion passage or chapter someone opens, each far below 500 verses or half a book.
+- Throttled to 30 requests a minute per device, under the limit of 60 a minute, 1,000 an hour and 5,000 a day.
+- A device keeps at most 8 devotion passages, plus up to 220 verses in the reader and never more than half of one book.
+- ESV text is always named and linked to esv.org. The full copyright notice is in the translation list and at the foot of every devotion page.
+- ESV text is never sent to an AI system.
 
 If the ESV can't load (offline, Crossway down, or the key refused), the same passage shows from the app's own WEB text, or KJV where WEB is missing, with a note saying why. Each reading carries `ranges` ([book, startChapter, startVerse, endChapter, endVerse], with 999 meaning to the end of the chapter) for this fallback.
 
