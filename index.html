@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bible Scroll</title>
 <meta name="description" content="The whole Bible, one verse at a time — with commentary, the original Hebrew and Greek, and cross references you can follow.">
-<link rel="icon" href="cross.png">
+<link rel="icon" href="icons/cross-360.png">
 <link rel="manifest" href="manifest.json">
 
 <!-- Added to a home screen this runs without browser chrome, so it needs its
@@ -1143,7 +1143,7 @@
 </div>
 
 <div id="splash">
-  <img src="cross.png" alt="">
+  <img src="icons/cross-360.png" alt="">
   <p id="splash-title">Bible Scroll</p>
   <p id="splash-welcome">Welcome</p>
   <p id="splash-line">Prepare your heart and mind to hear from God the Father.</p>
@@ -1196,9 +1196,11 @@
 <div id="toast"></div>
 
 <script src="data.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<!-- Deferred: the app starts without waiting for Google's sign-in code, and
+     still works if that code cannot be reached. startCloud() picks it up. -->
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
   // A Firebase web config is public by design: it names the project so the
   // SDK knows where to send requests, and it authorises nothing on its own.
@@ -1218,7 +1220,6 @@
     messagingSenderId: "990856370382",
     appId: "1:990856370382:web:af06a9d0fe04154a6f189f"
   };
-  firebase.initializeApp(firebaseConfig);
 </script>
 <script>
 (function() {
@@ -1762,9 +1763,7 @@
   window.addEventListener('online', () => { syncRetryDelay = 15000; syncNow(); });
 
   function refreshAllNoteIndicators() {
-    document.querySelectorAll('.verse-page').forEach(page => {
-      refreshNoteIndicatorForIdx(parseInt(page.dataset.index, 10));
-    });
+    builtPages.forEach(refreshNoteIndicatorForIdx);
   }
 
   // The app is served from github.io while Firebase auth runs on
@@ -1775,6 +1774,11 @@
   // the exchange in one window, and keep redirect only as a fallback for
   // browsers that block popups outright.
   function signInWithGoogle() {
+    if (!cloudStarted) {
+      loadCloud();
+      showToast('Sign-in is still loading. Try again in a moment.', 3000);
+      return;
+    }
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     firebase.auth().signInWithPopup(provider).catch((e) => {
@@ -1790,19 +1794,11 @@
     });
   }
 
-  // Keep the session across app launches, and finish any redirect still in
-  // flight from a previous attempt. Without this a failed redirect leaves no
-  // trace at all, which is what made the problem look like a missing label.
-  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
-  firebase.auth().getRedirectResult().catch((e) => {
-    if (e && e.code) showToast('Sign-in failed: ' + e.code);
-  });
-
   function signOutUser() {
     firebase.auth().signOut();
   }
 
-  firebase.auth().onAuthStateChanged(async (user) => {
+  async function onAccount(user) {
     currentUser = user;
     if (user) {
       const ok = await syncNow();
@@ -1823,6 +1819,50 @@
     if (typeof loadFamily === 'function') {
       loadFamily().then(() => { if (devoOpen && devo.view === 'ten') renderTen(); });
     }
+  }
+
+  // Firebase's three files load after the app itself. If they do not arrive
+  // (offline, or Google unreachable) everything but syncing still works, and
+  // they are asked for again when the connection or the app comes back.
+  let cloudStarted = false;
+  let cloudLoading = false;
+  let pageParsed = false;
+  function startCloud() {
+    if (cloudStarted || !window.firebase || !firebase.auth || !firebase.firestore) return cloudStarted;
+    cloudStarted = true;
+    firebase.initializeApp(firebaseConfig);
+    // Keep the session across app launches, and finish any redirect still in
+    // flight from a previous attempt. Without this a failed redirect leaves no
+    // trace at all, which is what made the problem look like a missing label.
+    firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+    firebase.auth().getRedirectResult().catch((e) => {
+      if (e && e.code) showToast('Sign-in failed: ' + e.code);
+    });
+    firebase.auth().onAuthStateChanged(onAccount);
+    return true;
+  }
+  async function loadCloud() {
+    // Before the page has finished loading, the deferred files are on their way.
+    if (startCloud() || cloudLoading || !pageParsed) return;
+    cloudLoading = true;
+    try {
+      for (const part of ['app', 'auth', 'firestore']) {
+        if (window.firebase && (part === 'app' || firebase[part])) continue;
+        await new Promise((yes, no) => {
+          const el = document.createElement('script');
+          el.src = `https://www.gstatic.com/firebasejs/10.14.1/firebase-${part}-compat.js`;
+          el.onload = yes;
+          el.onerror = () => { el.remove(); no(new Error('load')); };
+          document.head.appendChild(el);
+        });
+      }
+      startCloud();
+    } catch (e) {} finally { cloudLoading = false; }
+  }
+  document.addEventListener('DOMContentLoaded', () => { pageParsed = true; startCloud(); });
+  window.addEventListener('online', loadCloud);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadCloud();
   });
 
   // ---------- Streak tracking ----------
@@ -1936,62 +1976,90 @@
     return v[trans] || v.kjv;
   }
 
+  // Every verse has its page, so the scroll is the full length of the book,
+  // but only the pages near the reader hold anything. Psalms used to build all
+  // 2,461 at once, each with its picture, text and buttons, and every swipe
+  // then paid for the whole book.
+  const PAGES_AHEAD = 5;
+  const builtPages = new Set();
+
   function renderFeed() {
-    feed.innerHTML = '';
+    builtPages.clear();
+    const all = document.createDocumentFragment();
     state.verses.forEach((v, idx) => {
       const page = document.createElement('div');
       page.className = 'verse-page';
       page.dataset.index = idx;
-      const iconEl = document.createElement('img');
-      iconEl.src = 'cross.png';
-      iconEl.className = 'verse-icon';
-      iconEl.alt = 'Open deep study';
-      iconEl.style.cursor = 'pointer';
-      iconEl.onclick = () => openStudy(idx);
-      page.appendChild(iconEl);
-      const textEl = document.createElement('p');
-      textEl.className = 'verse-text';
-      textEl.id = `vtext-${idx}`;
-      textEl.textContent = '…';
-      const refEl = document.createElement('p');
-      refEl.className = 'verse-ref';
-      refEl.textContent = `${bookOf(v)} ${v.c}:${v.v}`;
-      refEl.onclick = () => openStudy(idx);
-      page.appendChild(textEl);
-      page.appendChild(refEl);
-
-      const noteKey = `${bookOf(v)}:${v.c}:${v.v}`;
-      if (notes[noteKey]) {
-        const dot = document.createElement('span');
-        dot.className = 'note-indicator';
-        dot.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="4"/></svg> has a note';
-        dot.style.cursor = 'pointer';
-        dot.onclick = () => openNoteEditor(idx);
-        page.appendChild(dot);
-      }
-
-      const next = state.verses[idx + 1];
-      const isFirstOfChapter = idx > 0 && v.v === 1;
-      const isLastOfChapter = next && (next.c !== v.c || bookOf(next) !== bookOf(v));
-
-      if (isFirstOfChapter) {
-        const badge = document.createElement('div');
-        badge.className = 'chapter-badge';
-        badge.textContent = `${bookOf(v).toUpperCase()} ${v.c}`;
-        page.insertBefore(badge, page.firstChild);
-      }
-      if (isLastOfChapter) {
-        const hint = document.createElement('div');
-        hint.className = 'next-chapter-hint';
-        hint.innerHTML = `<span>${bookOf(next)} ${next.c} next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12l-7 7-7-7M12 19V5"/></svg>`;
-        page.appendChild(hint);
-      }
-      feed.appendChild(page);
+      all.appendChild(page);
     });
-    if (planFeedDay) feed.appendChild(planEndPage());
+    if (planFeedDay) all.appendChild(planEndPage());
+    feed.replaceChildren(all);
     loadVisibleText();
     updateChapterLabel();
     buildTicks();
+  }
+
+  function fillPage(idx) {
+    const v = state.verses[idx], page = feed.children[idx];
+    const iconEl = document.createElement('img');
+    iconEl.src = 'icons/cross-360.png';
+    iconEl.className = 'verse-icon';
+    iconEl.alt = 'Open deep study';
+    iconEl.style.cursor = 'pointer';
+    iconEl.onclick = () => openStudy(idx);
+    page.appendChild(iconEl);
+    const textEl = document.createElement('p');
+    textEl.className = 'verse-text';
+    textEl.id = `vtext-${idx}`;
+    textEl.textContent = '…';
+    const refEl = document.createElement('p');
+    refEl.className = 'verse-ref';
+    refEl.textContent = `${bookOf(v)} ${v.c}:${v.v}`;
+    refEl.onclick = () => openStudy(idx);
+    page.appendChild(textEl);
+    page.appendChild(refEl);
+
+    const noteKey = `${bookOf(v)}:${v.c}:${v.v}`;
+    if (notes[noteKey]) {
+      const dot = document.createElement('span');
+      dot.className = 'note-indicator';
+      dot.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="4"/></svg> has a note';
+      dot.style.cursor = 'pointer';
+      dot.onclick = () => openNoteEditor(idx);
+      page.appendChild(dot);
+    }
+
+    const next = state.verses[idx + 1];
+    const isFirstOfChapter = idx > 0 && v.v === 1;
+    const isLastOfChapter = next && (next.c !== v.c || bookOf(next) !== bookOf(v));
+
+    if (isFirstOfChapter) {
+      const badge = document.createElement('div');
+      badge.className = 'chapter-badge';
+      badge.textContent = `${bookOf(v).toUpperCase()} ${v.c}`;
+      page.insertBefore(badge, page.firstChild);
+    }
+    if (isLastOfChapter) {
+      const hint = document.createElement('div');
+      hint.className = 'next-chapter-hint';
+      hint.innerHTML = `<span>${bookOf(next)} ${next.c} next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12l-7 7-7-7M12 19V5"/></svg>`;
+      page.appendChild(hint);
+    }
+    builtPages.add(idx);
+  }
+
+  // Fill the pages around the reader and empty the ones left behind.
+  let builtAround = -1;
+  function buildAround(idx) {
+    if (idx === builtAround && builtPages.has(idx)) return;
+    builtAround = idx;
+    const lo = Math.max(0, idx - PAGES_AHEAD), hi = Math.min(state.verses.length - 1, idx + PAGES_AHEAD);
+    for (let i = lo; i <= hi; i++) if (!builtPages.has(i)) fillPage(i);
+    builtPages.forEach(i => {
+      if (Math.abs(i - idx) <= PAGES_AHEAD * 2) return;
+      feed.children[i].replaceChildren();
+      builtPages.delete(i);
+    });
   }
 
   // ---------- Cross-book loading and navigation ----------
@@ -2002,14 +2070,25 @@
     if (BOOK_VERSES[book]) { callback(); return; }
     if (!quiet) showToast(`Loading ${book}…`);
     const fileName = BOOK_FILE_NAMES[book] || book;
-    Promise.all([
-      fetch(`data/verses_${fileName}.json`).then(r => r.json()),
-      fetch(`data/study_${fileName}.json`).then(r => r.json())
-    ]).then(([verses, study]) => {
-      BOOK_VERSES[book] = verses;
-      BOOK_STUDY[book] = study;
-      callback();
-    }).catch(() => { if (!quiet) showToast('Could not load ' + book); });
+    const get = versesPending[book] || (versesPending[book] = fetch(`data/verses_${fileName}.json`)
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(verses => { BOOK_VERSES[book] = verses; })
+      .finally(() => { delete versesPending[book]; }));
+    get.then(callback).catch(() => { if (!quiet) showToast('Could not load ' + book); });
+  }
+  const versesPending = {};
+
+  // A book's commentary is up to ten times the size of its text (Psalms is
+  // almost five megabytes), and the text used to wait for it. It is fetched
+  // when a verse's study drawer is opened instead.
+  const studyPending = {};
+  function ensureStudy(book) {
+    if (BOOK_STUDY[book]) return Promise.resolve();
+    const fileName = BOOK_FILE_NAMES[book] || book;
+    return studyPending[book] || (studyPending[book] = fetch(`data/study_${fileName}.json`)
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(study => { BOOK_STUDY[book] = study; })
+      .finally(() => { delete studyPending[book]; }));
   }
 
   // ---------- Where you left off ----------
@@ -2137,6 +2216,20 @@
         .forEach(k => delete state.liveTextCache[k]);
   }
 
+  // The whole cache is written each time, up to 4,000 verses, so the verses
+  // that arrive together are written together.
+  let liveSaveTimer = null;
+  function flushLiveSave() {
+    if (liveSaveTimer === null) return;
+    clearTimeout(liveSaveTimer);
+    liveSaveTimer = null;
+    trimLiveCache();
+    store('sj_livecache', JSON.stringify(state.liveTextCache));
+  }
+  function scheduleLiveSave() {
+    if (liveSaveTimer === null) liveSaveTimer = setTimeout(flushLiveSave, 1500);
+  }
+
   // The words of a verse, which translation they really are, and a line to
   // show under them when the one asked for could not be reached.
   async function verseInfo(idx) {
@@ -2148,8 +2241,7 @@
       const cacheKey = `${want}:${book}:${v.c}:${v.v}`;
       if (!state.liveTextCache[cacheKey]) {
         state.liveTextCache[cacheKey] = await fetchLiveVerse(book, v.c, v.v, want);
-        trimLiveCache();
-        store('sj_livecache', JSON.stringify(state.liveTextCache));
+        scheduleLiveSave();
       }
       return { text: state.liveTextCache[cacheKey], tag: want };
     } catch (e) {
@@ -2220,6 +2312,7 @@
 
   async function loadVisibleText() {
     const idx = currentIndex();
+    buildAround(idx);
     if (state.translation === 'esv') clearFarEsv(idx);
     for (let i = Math.max(0, idx - 1); i <= Math.min(state.verses.length - 1, idx + 1); i++) {
       const el = document.getElementById(`vtext-${i}`);
@@ -2382,6 +2475,7 @@
     if (!readSuspended) { clearTimeout(scrollTimeout); updateChapterLabel(); }
     flushReadSave();
     flushPlace();
+    flushLiveSave();
     if (cloudSyncTimer !== null) syncNow();
   }
   document.addEventListener('visibilitychange', () => {
@@ -2407,7 +2501,7 @@
         updateThumbFromScroll();
       }
       if ((v.c !== lastSeenChapter || (planFeedDay && state.book !== lastSeenBook)) && v.v === 1) {
-        const page = feed.querySelector(`.verse-page[data-index="${idx}"]`);
+        const page = feed.children[idx];
         if (page) {
           page.classList.add('chapter-pulse');
           setTimeout(() => page.classList.remove('chapter-pulse'), 950);
@@ -2428,7 +2522,9 @@
     if (feedHeight && feedHeight !== feed.clientHeight) lastReadIdx = null;
     feedHeight = feed.clientHeight;
     // The day is written down as the verse changes, not when things settle.
-    if (!readSuspended && lastReadIdx !== null && currentIndex() !== lastReadIdx) recordReadToday();
+    const at = currentIndex();
+    if (!readSuspended && lastReadIdx !== null && at !== lastReadIdx) recordReadToday();
+    buildAround(at);
     updateThumbFromScroll();
     showScrollActive();
     scrollTimeout = setTimeout(() => { loadVisibleText(); updateChapterLabel(); planCheckEnd(); }, 80);
@@ -2438,7 +2534,16 @@
   const track = document.getElementById('scrollbar-track');
   const thumb = document.getElementById('scrollbar-thumb');
 
-  function chapterStartIndex(c) { return state.verses.findIndex(v => v.c === c && bookOf(v) === state.book); }
+  // Asked on every scroll event, so the last answer is kept.
+  let chapterStart = {};
+  function chapterStartIndex(c) {
+    const k = chapterStart;
+    if (k.verses !== state.verses || k.c !== c || k.book !== state.book) {
+      chapterStart = { verses: state.verses, c, book: state.book,
+                       idx: state.verses.findIndex(v => v.c === c && bookOf(v) === state.book) };
+    }
+    return chapterStart.idx;
+  }
   function chapterLength(c) { return CHAPTER_COUNTS[state.book][c - 1]; }
 
   function buildTicks() {
@@ -2736,8 +2841,9 @@
   document.getElementById('note-btn').onclick = () => openNoteEditor(currentIndex());
 
   function refreshNoteIndicatorForIdx(idx) {
-    const page = feed.querySelector(`.verse-page[data-index="${idx}"]`);
-    if (!page) return;
+    // A page not filled yet picks its note up when it is.
+    if (!builtPages.has(idx)) return;
+    const page = feed.children[idx];
     const existingDot = page.querySelector('.note-indicator');
     const v = state.verses[idx];
     if (!v) return;
@@ -2814,7 +2920,7 @@
     logo.crossOrigin = 'anonymous';
     logo.onload = () => ensureRedLetter(drawRest);
     logo.onerror = () => ensureRedLetter(drawRest);
-    logo.src = 'cross.png';
+    logo.src = 'icons/cross-360.png';
 
     function drawRest() {
       const text = textEl.textContent;
@@ -3510,6 +3616,7 @@
   function studyKey(idx) { const v = state.verses[idx]; return v ? `${v.c}:${v.v}` : ''; }
 
   function openStudy(idx) {
+    studyAsked++;   // nothing still loading may land on top of this
     const v = state.verses[idx];
     if (!v) { closeDrawer('study-overlay'); return; }
     const drawer = document.getElementById('study-drawer');
@@ -3533,13 +3640,37 @@
       };
     });
     openDrawer('study-overlay');
+    // On its way while they choose what to read.
+    ensureStudy(bookOf(v)).catch(() => {});
   }
 
+  let studyAsked = 0;
   function renderStudyResult(idx, opt) {
+    const asked = ++studyAsked;
+    const at = state.verses[idx];
+    if (at && !BOOK_STUDY[bookOf(at)]) {
+      const on = verseKey(idx), drawer = document.getElementById('study-drawer');
+      const wait = text => {
+        drawer.innerHTML = `<div class="drawer-handle"></div><button class="back-btn" id="study-back">\u2039 Back</button>`
+          + `<p class="drawer-ref">${bookOf(at)} ${at.c}:${at.v}</p><p class="study-body">${text}</p>`;
+        document.getElementById('study-back').onclick = () => {
+          studyAsked++;
+          if (!state.verses[idx] || verseKey(idx) !== on) { closeDrawer('study-overlay'); return; }
+          openStudy(idx);
+        };
+      };
+      // Closed, or gone back, or on to another verse while it was loading.
+      const stale = () => asked !== studyAsked || !state.verses[idx] || verseKey(idx) !== on
+        || !document.getElementById('study-overlay').classList.contains('open');
+      wait('Loading the study\u2026');
+      ensureStudy(bookOf(at)).then(() => { if (!stale()) renderStudyResult(idx, opt); },
+        () => { if (!stale()) wait('The study for this book did not load. Check your connection, go back and try again.'); });
+      return;
+    }
     // Word meanings live in the shared lexicon, so the Original language tab
     // cannot render until it has loaded. Fetch it once, then draw.
     if (opt === 'original' && !strongsLex) {
-      ensureStrongs(() => renderStudyResult(idx, opt));
+      ensureStrongs(() => { if (asked === studyAsked) renderStudyResult(idx, opt); });
       return;
     }
     const v = state.verses[idx];
@@ -3628,8 +3759,8 @@
                      { keepTrail: true });
       };
     });
-    document.getElementById('sr-save').onclick = () => { document.getElementById('save-btn').click(); document.getElementById('sr-save').classList.toggle('active', saved[key]); };
-    if (saved[key]) document.getElementById('sr-save').classList.add('active');
+    document.getElementById('sr-save').onclick = () => { document.getElementById('save-btn').click(); document.getElementById('sr-save').classList.toggle('active', !!saved[resultOn]); };
+    if (saved[resultOn]) document.getElementById('sr-save').classList.add('active');
     document.getElementById('sr-note').onclick = () => { closeDrawer('study-overlay'); document.getElementById('note-btn').click(); };
     document.getElementById('sr-copy').onclick = async () => {
       await navigator.clipboard.writeText(data.takeaway || data.explain || '');
@@ -3766,7 +3897,7 @@
     const streak = computeStreak();
     const days = last7Days();
     let html = `
-      <img src="cross.png" class="home-logo" alt="">
+      <img src="icons/cross-360.png" class="home-logo" alt="">
       ${planHomeHtml()}
       ${accountRowHtml()}
       <button type="button" class="tracker-card streak-card" id="streak-card" aria-label="Open your year of reading">
@@ -3814,15 +3945,20 @@
       </div>
       ${badgeSectionHtml()}
     `;
+    // Counted in one pass. This went through the whole reading record once per
+    // book, so Home opened slower the more had been read.
+    const readIn = Object.create(null);
+    Object.keys(readVerses).forEach(k => {
+      const book = k.slice(0, k.indexOf(':'));
+      readIn[book] = (readIn[book] || 0) + 1;
+    });
     // Malachi ran straight into Matthew with nothing marking the join.
     BOOKS_66.forEach((book, i) => {
       if (i === 0) html += `<p class="book-section">Old Testament</p>`;
       if (i === OT_BOOK_COUNT) html += `<p class="book-section">New Testament</p>`;
       const counts = CHAPTER_COUNTS[book];
       const total = counts.reduce((a, b) => a + b, 0);
-      let readCount = 0;
-      Object.keys(readVerses).forEach(k => { if (k.startsWith(book + ':')) readCount++; });
-      const pct = Math.round((readCount / total) * 100);
+      const pct = Math.round(((readIn[book] || 0) / total) * 100);
       html += `<div class="book-row" data-book="${book}">
         <span class="book-name">${book}</span>
         <div class="book-progress-wrap">
@@ -3867,7 +4003,7 @@
       body: 'Swipe up for the next verse, down for the one before. The thin bar on the left shows how far into the chapter you are — drag it to jump.'
     },
     {
-      art: '<img src="cross.png" alt="">',
+      art: '<img src="icons/cross-360.png" alt="">',
       title: 'Tap the cross',
       body: 'The cross under each verse opens the study drawer: a plain explanation, the Greek or Hebrew behind the words, a deeper reading, and verses that speak to the same thing.'
     },
@@ -6358,7 +6494,8 @@
   restorePlace();
   setTimeout(() => { updateThumbFromScroll(); positionBounds(); refreshRailState(); }, 100);
   window.addEventListener('resize', () => { positionBounds(); fitVisible(); });
-  feed.addEventListener('scroll', () => setTimeout(refreshRailState, 90));
+  let railTimer = null;
+  feed.addEventListener('scroll', () => { clearTimeout(railTimer); railTimer = setTimeout(refreshRailState, 90); });
   openHome();
   document.getElementById('home-page').style.transition = 'none';
   requestAnimationFrame(() => { document.getElementById('home-page').style.transition = ''; });
